@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+from contextlib import ExitStack
 from pathlib import Path
 from .client import client, ReconError
 from .settings import settings
@@ -91,12 +92,47 @@ def analyze_apk_metadata(apk_path: str, section: str = "summary") -> dict:
     executable = find_apkanalyzer()
     if not executable:
         return {"ok": False, "error": "apkanalyzer missing", "hint": "Install Android SDK command-line tools or set RECONBRIDGE_APKANALYZER"}
-    result = run_limited(external._tool_command(executable, *commands[section], str(apk)),
-        timeout=60, memory_mb=settings.max_memory_mb, env=java_memory_env(os.environ, 768))
+    executable = executable.resolve()
+    env = java_memory_env(os.environ, 768)
+    with ExitStack() as cleanup:
+        cwd = None
+        apk_arg = str(apk)
+        if os.name == "nt" and section == "permissions" and not apk_arg.isascii():
+            # The SDK's legacy aapt uses a narrow path API. A relative ASCII
+            # filename works even if the temporary directory contains Unicode.
+            cwd = cleanup.enter_context(tempfile.TemporaryDirectory(prefix="rb-apk-"))
+            alias = Path(cwd) / "input.apk"
+            try:
+                alias.hardlink_to(apk)
+            except OSError:  # e.g. the temp directory lives on another volume
+                shutil.copyfile(apk, alias)
+            apk_arg = alias.name
+        command = _apkanalyzer_command(executable, commands[section], apk_arg, env)
+        result = run_limited(command, timeout=60, memory_mb=settings.max_memory_mb, env=env, cwd=cwd)
     return {"ok": result.returncode == 0 and not result.timed_out, "section": section,
             "output_tail": result.log_tail, "output_scope": "bounded log tail, may be truncated",
             "exit_code": result.returncode, "timed_out": result.timed_out,
             "memory_limit_enforced": result.memory_limit_enforced}
+
+
+def _apkanalyzer_command(executable: Path, args: list[str], apk: str, env: dict[str, str]):
+    # Google's Windows 13.0 launcher expands the toolsdir JVM option unquoted.
+    # Use the same Java entry point for that launcher if its own path has spaces.
+    if os.name == "nt" and executable.name.lower() == "apkanalyzer.bat" and " " in str(executable.parent):
+        tools_dir = executable.parent.parent
+        jar = tools_dir / "lib" / "apkanalyzer-classpath.jar"
+        if jar.is_file():
+            launcher = executable.read_bytes()
+            main_class = "com.android.tools.apk.analyzer.ApkAnalyzerCli"
+            if b"set DEFAULT_JVM_OPTS=-Dcom.android.sdklib.toolsdir=%~dp0" in launcher and main_class.encode() in launcher:
+                java_home = env.get("JAVA_HOME", "").strip('"')
+                java = str(Path(java_home) / "bin" / "java.exe") if java_home else "java.exe"
+                # Let the JDK parse launcher options with its usual quote handling.
+                options = [env.get(name, "") for name in ("JDK_JAVA_OPTIONS", "JAVA_OPTS", "APKANALYZER_OPTS")]
+                if any(options):
+                    env["JDK_JAVA_OPTIONS"] = " ".join(filter(None, options))
+                return [java, f"-Dcom.android.sdklib.toolsdir={tools_dir}", "-classpath", str(jar), main_class, *args, apk]
+    return external._tool_command(executable, *args, apk)
 
 
 def capture_perfetto(session_id: str, seconds: int = 10, buffer_mb: int = 8) -> dict:

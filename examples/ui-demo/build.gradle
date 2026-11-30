@@ -1,0 +1,13 @@
+plugins {
+    id 'com.android.application' version '8.5.2'
+}
+
+android {
+    namespace 'com.reconbridge.uidemo'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.reconbridge.uidemo'
+        minSdk 27
+        targetSdk 34
+    }
+}

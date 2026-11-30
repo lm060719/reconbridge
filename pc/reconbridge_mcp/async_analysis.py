@@ -43,6 +43,7 @@ def correlate(events: list[dict], package: str) -> dict:
     if not isinstance(events, list) or len(events) > 10000:
         raise ValueError("events must be a list of at most 10000 objects")
     spans: dict[tuple, dict] = {}
+    after_events: dict[tuple, dict] = {}
     ignored = 0
     for event in events:
         if not isinstance(event, dict) or str(event.get("package", "")).split(":",1)[0] != package:
@@ -54,7 +55,9 @@ def correlate(events: list[dict], package: str) -> dict:
         row = spans.setdefault(key, {"process_instance": key[0], "pid": event.get("pid"), "span_id": key[2],
             "class": event.get("class"), "method": event.get("method"), "events": [], "correlation": corr})
         row["events"].append({"stream_id": event.get("stream_id"), "seq": event.get("seq"), "phase": event.get("phase"), "tid": event.get("tid")})
-        if event.get("phase") == "after": row["correlation"] = corr
+        if event.get("phase") == "after":
+            row["correlation"] = corr
+            after_events[key] = corr
     edges, unresolved = [], []
     for key, row in spans.items():
         corr = row["correlation"]
@@ -65,14 +68,18 @@ def correlate(events: list[dict], package: str) -> dict:
         link = corr.get("async")
         if not isinstance(link,dict) or link.get("role") != "execute": continue
         parent_key = (*key[:2], str(link.get("enqueue_span_id", "")))
-        origin = spans.get(parent_key, {}).get("correlation", {}).get("async", {})
+        origin = after_events.get(parent_key, {}).get("async", {})
         if not isinstance(origin, dict): origin = {}
+        task_id = link.get("task_id")
+        namespace = link.get("namespace")
         matched = (link.get("status") == "matched" and origin.get("role") == "enqueue"
-            and origin.get("task_id") == link.get("task_id") and origin.get("namespace") == link.get("namespace")
+            and isinstance(link.get("enqueue_span_id"), str) and link["enqueue_span_id"]
+            and isinstance(task_id, str) and task_id and origin.get("task_id") == task_id
+            and isinstance(namespace, str) and namespace and origin.get("namespace") == namespace
             and origin.get("enqueue_returned_successfully") is True)
         if matched:
             edges.append({"from": list(parent_key), "to": list(key), "kind": "observed_task_identity",
-                          "task_id": link["task_id"], "namespace": link["namespace"]})
+                          "task_id": task_id, "namespace": namespace})
         else:
             unresolved.append({"span": list(key), "status": link.get("status"), "reason": "missing/ambiguous/rejected enqueue evidence"})
     return {"package": package, "spans": list(spans.values()), "edges": edges, "unresolved": unresolved,
