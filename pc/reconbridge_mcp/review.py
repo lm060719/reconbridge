@@ -135,7 +135,16 @@ def compare(before, after):
         left, right = [r["performance"][key] for r in reports]
         if not differences and min(left["n"], right["n"]) >= 3:
             delta[key] = right["median"] - left["median"]
-    return {"environment_changes_or_missing": differences, "median_delta": delta,
+    changes = {}
+    for key in ("resources", "dependencies", "permissions"):
+        left, right = (d.get("apk", {}).get(key) for d in (a, b))
+        if isinstance(left, dict) and isinstance(right, dict):
+            changes[key] = {"added": sorted(right.keys() - left.keys()),
+                            "removed": sorted(left.keys() - right.keys()),
+                            "modified": sorted(k for k in left.keys() & right.keys() if left[k] != right[k])}
+        elif key == "permissions" and isinstance(left, list) and isinstance(right, list):
+            changes[key] = {"added": sorted(set(right) - set(left)), "removed": sorted(set(left) - set(right))}
+    return {"environment_changes_or_missing": differences, "median_delta": delta, "changes": changes,
             "static_changes": [k for k in ("bytes", "manifest", "permissions", "resources", "dependencies")
                                if all(k in d.get("apk", {}) for d in (a, b))
                                and a["apk"][k] != b["apk"][k]],
@@ -168,7 +177,11 @@ def review(report):
         "attachment_bytes": d.get("attachment_bytes"),
         "retention_days": d["session"].get("retention_days"),
     }
+    rss = [{"event_id": e.get("event_id"), "timestamp": e.get("timestamp"), "rss_mib": e["rss_mib"]}
+           for e in d["events"] if e.get("source") in ("Perfetto", "Android") and number(e.get("rss_mib"))]
     return {"schema_version": SCHEMA, "session": d["session"], "tracks": timeline(d),
+            "sampled_peak_rss": max(rss, key=lambda point: point["rss_mib"], default=None),
+            "apk": d.get("apk"), "incidents": d.get("incidents"),
             "resources": resources,
             "gaps": gaps, "integrity": integrity, "conclusions": d["conclusions"],
             "performance": performance(runs), "runs": runs,

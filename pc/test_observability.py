@@ -224,3 +224,26 @@ def test_v3_reports_pending_removal_and_loader_gaps(monkeypatch, retained, loade
     monkeypatch.setattr(obs.client, "get_recent", lambda **kw: snapshot())
     native = next(c for c in obs.diagnose_target("com.example.app")["checks"] if c["check"] == "native_runtime")
     assert native["status"] == expected and native["detail"]["status_supported"]
+
+
+def test_cross_window_quota(session, monkeypatch):
+    calls = iter([snapshot(), snapshot(1, [{"package":"com.example.app", "seq":1}]),
+                  snapshot(1), snapshot(2, [{"package":"com.example.app", "seq":2, "padding":"x"*500}])])
+    monkeypatch.setattr(obs.client, "get_recent", lambda **kw: next(calls))
+    first = obs.capture_event_window(session, seconds=0, session_bytes=512)
+    second = obs.capture_event_window(session, seconds=0)
+    assert first["count"] == 1 and second["count"] == 0
+    assert second["prior_bytes"] == first["attachment_bytes"] and second["session_bytes"] == 512
+    assert second["issues"][0]["first_skipped_seq"] == 2
+    with pytest.raises(ValueError):
+        obs.capture_event_window(session, seconds=0, session_bytes=1024)
+
+
+def test_quota_before_connect(session, monkeypatch):
+    folder = investigation._session_path(session).with_suffix(".events")
+    folder.mkdir()
+    (folder / "old.jsonl").write_bytes(b"{}")
+    monkeypatch.setattr(obs.client, "get_recent", lambda **kw: pytest.fail("unexpected connection"))
+    result = obs.capture_event_window(session, session_bytes=2)
+    assert not result["complete"] and result["issues"][0]["reason"] == "session_bytes"
+    assert json.loads(next(folder.glob("*.json")).read_bytes()) == result

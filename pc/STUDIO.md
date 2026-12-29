@@ -12,7 +12,7 @@ python dist/studio-offline/reconbridge-studio.pyz pc/samples/studio/complete.jso
 
 ## 阅读和分享
 
-Studio 对一个报告生成静态快照。点击离线报告中的记录可定位时间线，展开后查看回执。HTML 最多展开列出 2000 行，完整输入仍在 JSON 中。缺少时钟时保留原始顺序。已标注时钟的事件在各自轨道内排序。相同设备、进程实例与任务编号下只有一个入队候选时才关联。未声明的接收时间、时钟误差、进程实例及版本保留为空。原始 Perfetto 二进制需先转换成带时间与来源的事件。
+Studio 对一个报告生成静态快照。点击离线报告中的记录可定位时间线，展开后查看回执。HTML 最多展开列出 2000 行，完整输入仍在 JSON 中。缺少时钟时保留原始顺序。已标注时钟的事件在各自轨道内排序。相同设备、进程实例与任务编号下只有一个入队候选时才关联。未声明的接收时间、时钟误差、进程实例及版本保留为空。原始 Perfetto 二进制可按下文导入受支持的记录。
 
 MCP 使用 `preview_report` 检查内容，再用相同参数调用 `export_investigation_report`。两次调用分别读取当前会话，期间有新写入时请重新核对。参数示例为
 
@@ -67,3 +67,31 @@ python -m pytest -q -rs --ignore=test_mobile_mcp_e2e.py
 ```
 
 详见[主机验收记录和剩余范围](../docs/validation/studio-host.md)。
+
+
+## 多会话和外部数据
+
+在项目根目录使用打包后的离线入口。每次输出到新文件。以下示例只读本地文件。
+
+```powershell
+$studio = "dist/studio-offline/reconbridge-studio.pyz"
+python $studio pc/samples/studio/complete.json --include pc/samples/studio/gap.json --html --out sessions.html
+python $studio old.json --compare new.json --apk old.apk --compare-apk new.apk --aapt2 $sdkAapt2 --out diff.json
+python -m pip install -r pc/requirements-studio.txt
+python $studio report.json --trace sample.perfetto-trace --pid 1234 --event-log events.txt --html --out trace.html
+```
+
+- --include 可重复，单页上限 32 个会话。先按更新时间、缺失时按创建时间排序。打包样页见 dist/studio-offline/sessions.html。
+- $sdkAapt2 指向可信的 Android SDK Build Tools 中的 aapt2 可执行文件。比较 APK 包名和可用版本信息后，读取 Manifest、权限、资源及打包的原生库和版本标记。资源与依赖按文件散列比较，无法还原完整 Gradle 依赖树。不要从输入报告加载可执行文件。
+- --trace 限制 64 MiB 和 5 万条事件。只导入指定 PID 下支持的 TrackEvent、进程 RSS 和部分 ftrace 标记。以最近的 ClockSnapshot 计算 boot_ns，保留原始时间与偏移波动，不将波动当作误差上界。无锚点时不推断跨时钟关系。PID 复用仍应人工核对。压缩包、部分字符串表与不支持的事件不能完整解码。峰值仅指已观察样本。
+- --event-log 最多读取 4 MiB 的本地 Android events 文本，仅保留与包名及其子进程匹配的 am_crash、am_anr 类型、行号、PID 和汇总数。最多展示 100 条。缺少标记不能证明未发生异常。原始日志、堆栈和异常消息不会随摘要输出。
+
+## 任务核实和资源限制
+
+- capture_event_window 的 session_bytes 在首次指定后固定，按该会话所有现存事件 JSONL 文件字节数累计。单次采集仍受 max_events 和 seconds 限制。占满后拒绝继续写入事件，记录跳过原因与区间。此上限不包含报告、索引和 UI 附件。
+- task_checkpoint 的 interrupt_read 可以把中断的只读步骤移入 paused。resume 后需重新 begin，仍消耗预算。已完成步骤不重复。
+- 需要核实可见页面时，用 capture_ui 的 bind_process=true 取得主进程实例标识，创建任务时将它用作 instance，并预先在步骤中写入 expected_hierarchy_sha256。index_session 的 device_id 应与设备序列号一致。未知效果发生后重新获取绑定进程的快照，用 verify_snapshot 提交 revision、session_id 和 artifact_id。只有开始之后、同设备同实例且指纹一致的成功快照能推进。系统限制访问进程信息、发生重启或页面变化时无法据此确认，保留待核实状态。业务操作成功仍需独立验证。
+
+## 统一真机阶段再执行的采样
+
+在 pc 目录使用 python -m reconbridge_mcp --sample-memory。用重复的 --device 显式指定 ADB 序列号，--package 指定自有应用，--out 指定写入目录。--count、--interval、--timeout 默认分别为 3 次、1 秒、60 秒。每个设备独立运行，最多 8 台，写入单独的 report.json。读取 dumpsys meminfo 的 Java Heap、Native Heap、TOTAL PSS 和 TOTAL RSS。只计算主进程的采样值。指定设备断开、主进程 PID 变化或超时后停止该设备的采样。Ctrl+C 发出取消信号，已启动的单次查询最多等待约 5 秒。现场测试前确认 ADB 在 PATH 内。

@@ -61,11 +61,30 @@ def snapshot(package: str, screenshot: bool = False) -> tuple[dict, bytes, bytes
         except Exception: pass
 
 
-def capture_ui(session_id: str, screenshot: bool = True) -> dict:
+def _main_instance(package: str) -> str:
+    validate_package(package)
+    pid = device.shell("pidof", package, timeout=5, max_bytes=128).decode().strip()
+    if not re.fullmatch(r"[1-9][0-9]*", pid):
+        raise ValueError("one main process required")
+    boot = device.shell("cat", "/proc/sys/kernel/random/boot_id", timeout=5, max_bytes=128).strip()
+    stat = device.shell("cat", f"/proc/{pid}/stat", timeout=5, max_bytes=8192)
+    fields = stat.rpartition(b") ")[2].split()
+    if not re.fullmatch(rb"[a-fA-F0-9-]{36}", boot) or len(fields) < 20 or not fields[19].isdigit():
+        raise ValueError("process instance cannot be verified")
+    return hashlib.sha256(b"|".join((boot, pid.encode(), fields[19]))).hexdigest()
+
+
+def capture_ui(session_id: str, screenshot: bool = True, bind_process: bool = False) -> dict:
     """Capture target UI hierarchy and optional screenshot via adb into the investigation session."""
     record, folder = workflow_artifacts.create(session_id, "ui_snapshot")
     try:
+        if bind_process:
+            instance = _main_instance(record["package"])
         tree, xml, png = snapshot(record["package"], screenshot)
+        if bind_process:
+            if instance != _main_instance(record["package"]):
+                raise ValueError("main process changed during snapshot")
+            record["process_instance_id"] = instance
         (folder / "hierarchy.xml").write_bytes(xml)
         (folder / "hierarchy.json").write_text(json.dumps(tree, ensure_ascii=False, indent=2), encoding="utf-8")
         if png is not None: (folder / "screenshot.png").write_bytes(png)

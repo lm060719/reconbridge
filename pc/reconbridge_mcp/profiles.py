@@ -43,7 +43,25 @@ def configure(mcp):
                         task_id: str | None = None, payload: dict | None = None) -> dict:
         """Record a local task checkpoint or list a queue. Never dispatches device commands."""
         from .reports import redact
-        return {"result": journal().task(project, device, package, instance, action, task_id, redact(payload))}
+        store = journal()
+        if action == "verify_snapshot":
+            import re
+            from .reports import preview_report
+            params = payload or {}
+            artifact_id = params.get("artifact_id")
+            if not re.fullmatch("[0-9a-f]{16}", artifact_id or ""):
+                raise ValueError("snapshot artifact ID required")
+            report = preview_report(params["session_id"])["report"]
+            session = report["session"]
+            if (session.get("project_id") or session["package"]) != project or session.get("device_id") != device:
+                raise ValueError("session not bound to project and device")
+            snapshots = [r for r in report["artifacts"] if r.get("kind") == "ui_snapshot" and
+                         r.get("artifact_id") == artifact_id and r.get("session_id") == params["session_id"]
+                         and r.get("ok") is True]
+            if len(snapshots) != 1:
+                raise ValueError("unique successful snapshot required")
+            payload = {"revision": params["revision"], "snapshot": snapshots[0]}
+        return {"result": store.task(project, device, package, instance, action, task_id, redact(payload))}
 
     @mcp.tool()
     def index_session(session_id: str, metadata: dict | None = None) -> dict:
@@ -64,4 +82,3 @@ def configure(mcp):
     disabled = names - allowed if allowed is not None else set()
     for name in disabled:
         mcp.remove_tool(name)
-

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+from contextlib import closing
+import sqlite3
 import re
 import secrets
 import time
@@ -170,7 +172,8 @@ def diagnose_target(package: str) -> dict:
     return {"ok": all(c["status"] == "ok" for c in checks), "package": package, "checks": checks, "versions": versions}
 
 
-def capture_event_window(session_id: str, seconds: float = 10, max_events: int = 10000) -> dict:
+def capture_event_window(session_id: str, seconds: float = 10, max_events: int = 10000,
+                         session_bytes: int | None = None) -> dict:
     """Poll events into a session JSONL file (up to 60s). Report every gap/restart/error.
 
     Completeness covers only events received by the daemon, not upstream hook delivery.
@@ -178,18 +181,59 @@ def capture_event_window(session_id: str, seconds: float = 10, max_events: int =
     """
     if not 0 <= seconds <= 60 or not 1 <= max_events <= 100000:
         raise ValueError("seconds must be 0..60; max_events must be 1..100000")
-    state = investigation.load(session_id, refresh=True)
+    state = investigation.load(session_id)
     folder = investigation._session_path(session_id).with_suffix(".events")
     folder.mkdir(parents=True, exist_ok=True)
+    if session_bytes is not None and session_bytes < 1:
+        raise ValueError("session_bytes must be positive")
+    # SQLite releases the per-session writer lock even if a reader process crashes.
+    db_path = folder.with_suffix(".capture-budget.sqlite")
+    with closing(sqlite3.connect(db_path, timeout=0, isolation_level=None)) as db:
+        try:
+            db.execute("BEGIN IMMEDIATE")
+        except sqlite3.OperationalError as exc:
+            raise RuntimeError("session budget unavailable or capture already active") from exc
+        db.execute("CREATE TABLE IF NOT EXISTS budget (id INTEGER PRIMARY KEY, bytes INTEGER)")
+        saved = db.execute("SELECT bytes FROM budget WHERE id=1").fetchone()
+        if saved:
+            if session_bytes is not None and session_bytes != saved[0]:
+                raise ValueError("session byte budget already fixed")
+            session_bytes = saved[0]
+        elif session_bytes is not None:
+            db.execute("INSERT INTO budget VALUES (1,?)", (session_bytes,))
+            db.execute("COMMIT")
+            db.execute("BEGIN IMMEDIATE")
+        used = sum(f.stat().st_size for f in folder.glob("*.jsonl"))
+        return _capture_window(state, folder, seconds, max_events, session_bytes, used)
+
+
+def _capture_window(state, folder, seconds, max_events, session_bytes, used):
+    session_id = state["session_id"]
     path = folder / (secrets.token_hex(8) + ".jsonl")
-    start = client.get_recent(limit=0)
+    def skipped(reason, error=None):
+        issue = {"reason": reason, "skipped_seconds": seconds}
+        if error:
+            issue["error"] = safe_error(error)
+        result = {"ok": False, "complete": False, "session_id": session_id, "count": 0,
+                  "issues": [issue], "session_bytes": session_bytes, "prior_bytes": used,
+                  "duration_ms": 0, "attachment_bytes": 0, "created_at": time.time_ns() // 1_000_000}
+        path.with_suffix(".json").write_text(json.dumps(result), encoding="utf-8")
+        return result
+
+    if session_bytes is not None and used >= session_bytes:
+        return skipped("session_bytes")
+    try:
+        start = client.get_recent(limit=0)
+    except Exception as exc:
+        return skipped("transport_error", exc)
     cursor, epoch = start["latest_seq"], start.get("stream_id", "")
     report: dict[str, Any] = {"session_id": session_id, "package": state["package"],
         "path": str(path), "start_seq": cursor, "stream_id": epoch, "count": 0,
         "complete": True if epoch else None, "scope": "daemon_ingress", "upstream_loss": "unknown", "issues": []}
     started = time.monotonic()
     deadline = started + seconds
-    with path.open("x", encoding="utf-8") as output:
+    report.update(session_bytes=session_bytes, prior_bytes=used)
+    with path.open("xb") as output:
         while True:
             try:
                 data = client.get_recent(limit=10000, since_seq=cursor, stream_id=epoch)
@@ -207,7 +251,14 @@ def capture_event_window(session_id: str, seconds: float = 10, max_events: int =
                     saved = dict(event)
                     saved.setdefault("received_at", time.time_ns() // 1_000_000)
                     saved.setdefault("stream_id", epoch)
-                    output.write(json.dumps(saved, ensure_ascii=False) + "\n")
+                    line = (json.dumps(saved, ensure_ascii=False) + "\n").encode("utf-8")
+                    if session_bytes is not None and used + output.tell() + len(line) > session_bytes:
+                        report["complete"] = False
+                        report["issues"].append({"reason": "session_bytes",
+                                                 "first_skipped_seq": event.get("seq"),
+                                                 "through_seq": data["latest_seq"]})
+                        break
+                    output.write(line)
                     report["count"] += 1
                 cursor = data["latest_seq"]
                 output.flush()

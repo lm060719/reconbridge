@@ -1,0 +1,184 @@
+"""Bounded read-only imports for locally supplied Android build and performance data."""
+from collections import Counter, defaultdict
+from bisect import bisect_left
+import hashlib
+import re
+import subprocess
+import zipfile
+from pathlib import Path
+
+MAX_TRACE = 64 * 1024 * 1024
+
+
+def apk_metadata(path, aapt2):
+    path = Path(path).resolve(strict=True)
+    binary = Path(aapt2).resolve(strict=True)
+    if binary.name.lower() not in {"aapt2", "aapt2.exe"}:
+        raise ValueError("supply the Android SDK aapt2 executable")
+    if path.stat().st_size > 2**30:
+        raise ValueError("APK exceeds 1 GiB")
+    info = {"bytes": path.stat().st_size, "resources": {}, "dependencies": {}}
+    with zipfile.ZipFile(path) as apk:
+        members = apk.infolist()
+        if len(members) > 50000 or len({m.filename for m in members}) != len(members):
+            raise ValueError("too many or duplicate archive entries")
+        if sum(m.file_size for m in members) > 2**31:
+            raise ValueError("unpacked APK exceeds 2 GiB")
+        for member in members:
+            key = member.filename
+            if member.is_dir():
+                continue
+            if key == "resources.arsc" or key.startswith("res/"):
+                group = "resources"
+            elif (key.startswith("lib/") and key.endswith(".so")) or (
+                    key.startswith("META-INF/") and key.endswith((".version", "/pom.properties"))):
+                group = "dependencies"
+            else:
+                continue
+            h = hashlib.sha256()
+            with apk.open(member) as f:
+                for chunk in iter(lambda: f.read(65536), b""):
+                    h.update(chunk)
+            info[group][key] = h.hexdigest()
+
+    def dump(*args):
+        result = subprocess.run([str(binary), "dump", *args, str(path)], capture_output=True,
+                                timeout=30, check=True)
+        if len(result.stdout) > 4 * 1024 * 1024:
+            raise ValueError("metadata exceeds 4 MiB")
+        return result.stdout.decode("utf-8", errors="replace")
+
+    badging = dump("badging")
+    identity = re.search(r"^package: name='([^']+)' versionCode='([^']*)' versionName='([^']*)'", badging, re.M)
+    if not identity:
+        raise ValueError("missing package metadata")
+    info.update(zip(("package", "version_code", "version_name"), identity.groups()))
+    info["manifest"] = dump("xmltree", "--file", "AndroidManifest.xml")
+    info["permissions"] = sorted(set(re.findall(r"^uses-permission[^:]*: name='([^']+)'", badging, re.M)))
+    return info
+
+
+def add_apk(doc, path, aapt2):
+    info = apk_metadata(path, aapt2)
+    session = doc.setdefault("session", {})
+    if session.get("package") and session["package"] != info["package"]:
+        raise ValueError("APK and session package differ")
+    if session.get("version") and (info["version_name"] or info["version_code"]):
+        if str(session["version"]) not in (info["version_name"], info["version_code"]):
+            raise ValueError("APK and session version differ")
+    session["package"] = info["package"]
+    if info["version_name"] or info["version_code"]:
+        session.setdefault("version", info["version_name"] or info["version_code"])
+    doc["apk"] = info
+
+
+def import_trace(path, pid, limit=50000):
+    """Decode supported Perfetto protobuf packets. Never start an external processor."""
+    from perfetto.protos.perfetto.trace.perfetto_trace_pb2 import Trace
+
+    if not isinstance(pid, int) or pid <= 0 or not 1 <= limit <= 50000:
+        raise ValueError("explicit positive pid and bounded event budget required")
+    with Path(path).open("rb") as f:
+        payload = f.read(MAX_TRACE + 1)
+    if len(payload) > MAX_TRACE:
+        raise ValueError("trace exceeds 64 MiB")
+    packets = Trace.FromString(payload).packet
+    prefix = hashlib.sha256(payload).hexdigest()[:16]
+    anchors, descriptors, defaults = defaultdict(list), {}, {}
+    events, issues = [], Counter()
+    for p in packets:
+        if p.HasField("clock_snapshot"):
+            clocks = {c.clock_id: c.timestamp * (c.unit_multiplier_ns or 1)
+                      for c in p.clock_snapshot.clocks if not c.is_incremental and c.clock_id < 64}
+            if 6 in clocks:
+                for clock, stamp in clocks.items():
+                    anchors[clock].append((stamp, clocks[6] - stamp))
+
+    spreads = {}
+    for clock, points in anchors.items():
+        points.sort()
+        spreads[clock] = max(x[1] for x in points) - min(x[1] for x in points)
+
+    def emit(ts, clock, kind, **fields):
+        if len(events) >= limit:
+            issues["event budget"] += 1
+            return
+        event = dict(source="Perfetto", pid=pid, timestamp=ts, clock=f"perfetto_{prefix}_{clock}_ns",
+                     event_id=f"{prefix}-{len(events)}", kind=kind, **fields)
+        if clock == 6:
+            event.update(boot_ns=ts, alignment_error_ms=0)
+        elif anchors.get(clock):
+            points = anchors[clock]
+            index = bisect_left(points, (ts,))
+            _, offset = min(points[max(0, index - 1):index + 1], key=lambda pair: abs(pair[0] - ts))
+            event["boot_ns"] = ts + offset
+            event["alignment_method"] = "nearest snapshot"
+            event["offset_spread_ns"] = spreads[clock]
+        events.append(event)
+
+    for p in packets:
+        sequence = p.trusted_packet_sequence_id
+        if p.sequence_flags & 1 or p.previous_packet_dropped:
+            defaults.pop(sequence, None)
+        if p.HasField("trace_packet_defaults"):
+            defaults[sequence] = p.trace_packet_defaults
+        default = defaults.get(sequence)
+        clock = p.timestamp_clock_id or (default.timestamp_clock_id if default else None) or 6
+        if clock >= 64:
+            clock = f"sequence_{sequence}_{clock}"
+        if p.HasField("track_descriptor"):
+            track = p.track_descriptor
+            descriptors[track.uuid] = track
+        if p.previous_packet_dropped:
+            issues["producer reported packet loss"] += 1
+        if p.HasField("compressed_packets"):
+            issues["compressed packets not decoded"] += 1
+        if p.HasField("track_event"):
+            t = p.track_event
+            uuid = t.track_uuid or (default.track_event_defaults.track_uuid if default else None)
+            desc = descriptors.get(uuid)
+            if not desc or not p.HasField("timestamp"):
+                issues["track or timestamp unavailable"] += 1
+                continue
+            if (desc.thread.pid or desc.process.pid) != pid:
+                continue
+            if t.name_iid and not t.name:
+                issues["interned event name unavailable"] += 1
+            emit(p.timestamp, clock, t.name or f"track_event_{t.type}",
+                 tid=desc.thread.tid or None, track_uuid=uuid, event_type=t.type)
+        elif p.HasField("process_stats"):
+            for proc in p.process_stats.processes:
+                if proc.pid == pid and proc.HasField("vm_rss_kb") and p.HasField("timestamp"):
+                    emit(p.timestamp, clock, "rss", rss_mib=proc.vm_rss_kb / 1024)
+        elif p.HasField("ftrace_events"):
+            bundle = p.ftrace_events
+            if bundle.lost_events:
+                issues["ftrace event loss"] += 1
+            for row in bundle.event:
+                if not row.HasField("print") or not row.HasField("timestamp"):
+                    continue
+                parts = row.print.buf.strip().split("|", 2)
+                if row.pid == pid or len(parts) == 3 and parts[1] == str(pid):
+                    # Do not include free-form marker payloads or assume the trace clock.
+                    emit(row.timestamp, f"ftrace_{bundle.ftrace_clock}", "atrace", tid=row.pid)
+    if not events:
+        issues["no supported records for requested pid"] += 1
+    return events, [{"reason": key, "count": n, "source": "Perfetto"} for key, n in issues.items()]
+
+
+def incident_summary(path, package):
+    """Only count explicit app-scoped Android event-log markers. Never return log lines."""
+    if not package or not re.fullmatch(r"[A-Za-z0-9_.]+", package):
+        raise ValueError("session package required for incident summaries")
+    with Path(path).open("rb") as stream:
+        contents = stream.read(4 * 1024 * 1024 + 1)
+    if len(contents) > 4 * 1024 * 1024:
+        raise ValueError("event log exceeds 4 MiB")
+    records = []
+    for index, line in enumerate(contents.decode("utf-8", "replace").splitlines(), 1):
+        match = re.search(r"\b(am_crash|am_anr)(?:\s*\(\s*\d+\))?\s*:\s*\[\s*\d+,\s*(\d+),\s*([^,]+),", line)
+        if match and match[3].strip().split(":", 1)[0] == package:
+            records.append({"kind": match[1], "pid": int(match[2]), "line": index})
+    return {"scope": "matching am_crash and am_anr markers only", "matched": len(records),
+            "counts": dict(Counter(r["kind"] for r in records)), "records": records[:100],
+            "omitted": max(0, len(records) - 100)}

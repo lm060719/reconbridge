@@ -195,3 +195,74 @@ def test_device_report_directory_and_preview(tmp_path, monkeypatch):
     impact = reports.cleanup_preview(sid)
     assert not impact["deleted"] and impact["groups"]["exports"]["files"] == 4
     assert impact["groups"]["original_evidence"]["files"] == 1
+
+
+def test_verify_effect_with_later_snapshot(tmp_path, monkeypatch):
+    import time
+    clock = [100]
+    monkeypatch.setattr(time, "time", lambda: clock[0])
+    def update(action, task=None, **kw):
+        if task:
+            kw["revision"] = task["revision"]
+        return Journal(tmp_path).task("p", "dev", "pkg", "instance", action, task and task["task_id"], kw)
+    t = update("create", steps=[dict(input_summary="tap", expected="increment",
+            expected_hierarchy_sha256="a"*64, effect=True)])
+    t = update("begin", t, confirmed=True)
+    t = update("finish", t, receipt={"ok": False, "effect_unknown": True})
+    clock[0] += 1
+    sample = dict(serial="dev", package="pkg", process_instance_id="instance",
+                  created_at=100500, hierarchy_sha256="a"*64, artifact_id="ref")
+    for change in ({"serial":"other"}, {"created_at":99000}, {"process_instance_id":"new"}):
+        with pytest.raises(ValueError):
+            update("verify_snapshot", t, snapshot={**sample, **change})
+    t = update("verify_snapshot", t, snapshot=dict(sample, hierarchy_sha256="b"*64))
+    assert t["state"] == "verify"
+    t = update("verify_snapshot", t, snapshot=sample)
+    assert t["state"] == "done" and t["effects"] == [0]
+
+
+def test_bound_snapshot_rejects_restart(tmp_path, monkeypatch):
+    from reconbridge_mcp import ui_workflow as ui
+    monkeypatch.setattr(investigation, "_ROOT", tmp_path)
+    monkeypatch.setattr(investigation, "_scan_artifacts", lambda _: {"apks":[]})
+    sid = investigation.create("org.demo")["session_id"]
+    stat = b"123 (demo app) S " + b"0 " * 18
+    boot = b"ab123456-1234-1234-1234-123456789abc"
+    answers = iter([b"123", boot, stat+b"4", b"123", boot, stat+b"5"])
+    monkeypatch.setattr(ui.device, "shell", lambda *args, **kw: next(answers))
+    monkeypatch.setattr(ui, "snapshot", lambda *args: ({}, b"", None))
+    record = ui.capture_ui(sid, screenshot=False, bind_process=True)
+    assert not record["ok"] and "process changed" in record["error"]
+
+
+@pytest.mark.asyncio
+async def test_profile_snapshot_verification(tmp_path, monkeypatch):
+    from reconbridge_mcp import ui_workflow as ui
+    from reconbridge_mcp.settings import settings
+    import time
+    monkeypatch.setattr(investigation, "_ROOT", tmp_path / "inv")
+    monkeypatch.setattr(settings, "workdir", tmp_path)
+    monkeypatch.setattr(investigation, "_scan_artifacts", lambda _: {"apks":[]})
+    monkeypatch.setattr(reports.external, "toolchain_status", lambda: {})
+    monkeypatch.setattr(ui, "_main_instance", lambda p: "instance")
+    monkeypatch.setattr(ui, "snapshot", lambda *args: ({"serial":"dev", "node_count":1,
+                        "hierarchy_sha256":"a"*64}, b"xml", None))
+    sid = investigation.create("org.demo")["session_id"]
+    m = StreamSafeFastMCP("test")
+    profiles.configure(m)
+    call = m._tool_manager.call_tool
+    await call("index_session", {"session_id":sid, "metadata":{"device_id":"dev"}})
+    async def update(action, task=None, **payload):
+        args = dict(project="org.demo", device="dev", package="org.demo", instance="instance",
+                    action=action, payload=payload)
+        if task:
+            args["task_id"] = task["task_id"]
+            payload["revision"] = task["revision"]
+        return (await call("task_checkpoint", args))["result"]
+    task = await update("create", steps=[dict(input_summary="tap", expected="result",
+                           effect=True, expected_hierarchy_sha256="a"*64)])
+    task = await update("begin", task, confirmed=True)
+    time.sleep(.01)
+    record = ui.capture_ui(sid, screenshot=False, bind_process=True)
+    result = await update("verify_snapshot", task, artifact_id=record["artifact_id"], session_id=sid)
+    assert result["state"] == "done" and result["effects"] == [0]

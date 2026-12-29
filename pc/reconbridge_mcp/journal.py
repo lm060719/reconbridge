@@ -1,5 +1,6 @@
 """Local checkpoint journal. No device I/O or automatic dispatch."""
 import json
+import re
 import sqlite3
 import time
 import uuid
@@ -116,6 +117,10 @@ class Journal:
                 if not steps or len(steps) > 100 or any(type(s.get("effect")) is not bool
                         or not s.get("input_summary") or not s.get("expected") for s in steps):
                     raise ValueError("1..100 explicit step descriptions required")
+                for step in steps:
+                    expected_hash = step.get("expected_hierarchy_sha256")
+                    if expected_hash is not None and not re.fullmatch("[a-f0-9]{64}", expected_hash):
+                        raise ValueError("invalid expected hierarchy fingerprint")
                 task_id = uuid.uuid4().hex
                 task = dict(task_id=task_id, project_id=project, device_id=device, package=package,
                             process_instance_id=instance, state="ready", cursor=0,
@@ -146,6 +151,9 @@ class Journal:
         if action == "cancel":
             t["pending_verification"] = state == "verify"
             t["state"] = "cancelled"
+        elif action == "interrupt_read" and state == "reading":
+            t["receipts"].append(dict(index=i, at=now, receipt={"ok": False, "interrupted": True}))
+            t["state"] = "paused"
         elif action == "pause" and state == "ready":
             t["state"] = "paused"
         elif action == "resume" and state == "paused":
@@ -155,9 +163,23 @@ class Journal:
                 raise ValueError("deadline or budget exhausted")
             if effect and data.get("confirmed") is not True:
                 raise ValueError("manual approval required")
+            t["began_at"] = now
             t["budget"] -= 1
             # Persist uncertainty BEFORE the caller attempts an external effect.
             t["state"] = "verify" if effect else "reading"
+        elif action == "verify_snapshot" and state == "verify":
+            expected = t["steps"][i].get("expected_hierarchy_sha256")
+            snapshot = data["snapshot"]
+            if not expected or snapshot.get("serial") != t["device_id"] or snapshot.get("package") != t["package"]:
+                raise ValueError("unbound verification or different target")
+            if snapshot.get("process_instance_id") != t["process_instance_id"]:
+                raise ValueError("process instance mismatch")
+            if not t["began_at"] * 1000 < snapshot["created_at"] <= now * 1000:
+                raise ValueError("stale snapshot")
+            match = snapshot.get("hierarchy_sha256") == expected
+            receipt = {"ok": match, "verified": match, "effect_unknown": not match,
+                       "artifact_id": snapshot["artifact_id"], "scope": "visible hierarchy only"}
+            Journal.transition(t, "finish", {"receipt": receipt}, now)
         elif action == "finish" and state in ("reading", "verify"):
             receipt = data["receipt"]
             t["receipts"].append(dict(index=i, at=now, receipt=receipt))
@@ -173,4 +195,3 @@ class Journal:
             t["state"] = "done" if t["cursor"] == len(t["steps"]) else "ready"
         else:
             raise ValueError("invalid transition or unresolved effect")
-
