@@ -6,7 +6,7 @@ import hashlib
 import zipfile
 from pathlib import Path
 from .review import review, compare, migrate, METRICS
-from . import dependencies
+from . import dependencies, scenario_review
 
 
 def esc(value):
@@ -233,8 +233,31 @@ def _sample_links(data, prefix, samples, timing=False):
     return "<ul>" + "".join(result) + "</ul>"
 
 
-def render_comparison(before, after):
-    diff = compare(before, after)
+def _scenario_section(result):
+    if not result:
+        return ""
+    parts = ["<h2>场景差分</h2><section>仅统计已提供的场景记录，不能据此判定性能变化的原因。"]
+    if result.get("reasons"):
+        parts.append("<p>报告与场景基线不一致，已暂停比较。</p>" + raw(result["reasons"]))
+    for kind, label, shared in (("methods", "方法", "in_both"), ("graph", "调用图节点", "common_nodes")):
+        item = result.get(kind)
+        if not item:
+            continue
+        if item["status"] != "compared":
+            parts.append(f"<p>{label}无法比较 · {esc(item['reason'])}</p>")
+            continue
+        c = item["counts"]
+        parts.append(f'<p><b>{label}</b>　{esc(item["scenarios"][0])} → {esc(item["scenarios"][1])}<br>'
+                     f'仅基线 {c["only_in_a"]}　仅候选 {c["only_in_b"]}　共同 {c[shared]}<br>')
+        if kind == "methods":
+            parts.append(f'参数有变化的共同方法 {c["differing_args"]} 个</p>')
+        else:
+            parts.append(f'仅基线有 {c["only_edges_a"]} 条边，仅候选有 {c["only_edges_b"]} 条边</p>')
+    return "".join(parts) + "</section>"
+
+
+def render_comparison(before, after, scenario_diffs=None):
+    diff = compare(before, after, scenario_diffs)
     reports = diff["reports"]
     versions = [esc(v if v is not None else "未知") for v in diff["versions"]]
     page = [HEADER, '<h1 id="top">版本对比</h1>',
@@ -250,6 +273,7 @@ def render_comparison(before, after):
     differences = diff["environment_changes_or_missing"]
     if differences:
         page.append("<section><strong>环境不同或信息不全，已暂停计算差值。</strong>" + raw(differences) + "</section>")
+    page.append(_scenario_section(diff["scenario_changes"]))
     page.append('<h2 id="metrics">性能中位数</h2><p>差值为候选减去基线。两侧各需至少 3 个有效样本。'
                 '条形长度仅在同一指标内比较。</p><div class="grid">')
     displayed = 0
@@ -382,6 +406,7 @@ def main(args):
     parser.add_argument("report", type=Path)
     parser.add_argument("--compare", type=Path)
     parser.add_argument("--include", type=Path, action="append", default=[])
+    parser.add_argument("--scenario-diffs", type=Path, help="paired offline scenario comparisons")
     parser.add_argument("--dependencies", type=Path)
     parser.add_argument("--compare-dependencies", type=Path)
     parser.add_argument("--apk", type=Path)
@@ -397,6 +422,8 @@ def main(args):
     opts = parser.parse_args(args)
     if opts.include and (not opts.html or opts.compare or len(opts.include) > 31):
         parser.error("--include requires --html and at most 31 additional reports")
+    if opts.scenario_diffs and not opts.compare:
+        parser.error("--scenario-diffs requires --compare")
     if opts.compare_dependencies and not opts.compare:
         parser.error("--compare-dependencies requires --compare")
     if opts.compare_apk and not opts.compare:
@@ -435,7 +462,8 @@ def main(args):
             add_apk(other, opts.compare_apk, opts.aapt2)
         for path, pid in zip(opts.compare_trace, opts.compare_pid):
             add_trace(other, path, pid)
-        result = render_comparison(doc, other) if opts.html else compare(doc, other)
+        scenarios = scenario_review.load_diffs(opts.scenario_diffs) if opts.scenario_diffs else None
+        result = (render_comparison if opts.html else compare)(doc, other, scenarios)
     elif opts.include:
         result = dashboard([doc] + [load_report(p) for p in opts.include])
     else:

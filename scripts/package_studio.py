@@ -17,7 +17,7 @@ def build(output):
         work = Path(scratch)
         package = work / "src/reconbridge_mcp"
         package.mkdir(parents=True)
-        for name in ("__init__", "review", "journal", "studio", "imports", "trace_metrics", "dependencies"):
+        for name in ("__init__", "review", "journal", "studio", "imports", "trace_metrics", "dependencies", "scenario_review"):
             source = (ROOT / "pc/reconbridge_mcp" / (name + ".py")).read_text(encoding="utf-8-sig")
             (package / (name + ".py")).write_bytes(source.encode("utf-8"))
         (package.parent / "__main__.py").write_text(
@@ -59,7 +59,13 @@ def build(output):
         content = dependency_page.read_text("utf-8")
         if not all(name in content for name in ("example:base", "example:extra")):
             raise RuntimeError("missing dependency changes")
-        files = [dependency_page, *graphs, candidate, page, dashboard, comparison, visual, scheduling, samples / "scheduling.json", samples / "gap.json", samples / "complete.json"]
+        scenario_page = work / "scenario-comparison.html"
+        scenarios = samples / "scenario-diffs.json"
+        run(samples / "complete.json", "--compare", samples / "gap.json", "--scenario-diffs",
+            scenarios, "--html", "--out", scenario_page)
+        if "参数有变化的共同方法 1 个" not in scenario_page.read_text("utf-8"):
+            raise RuntimeError("missing scenario comparison")
+        files = [scenario_page, scenarios, dependency_page, *graphs, candidate, page, dashboard, comparison, visual, scheduling, samples / "scheduling.json", samples / "gap.json", samples / "complete.json"]
         manifest = {"schema_version": 2, "python": sys.version.split()[0], "device_tests": "deferred",
                     "files": {}}
         for file in files:

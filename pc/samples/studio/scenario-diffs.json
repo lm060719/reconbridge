@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "before": {
+    "session_id": "complete",
+    "package": "org.example.demo",
+    "version": "1",
+    "case_id": "UI-05",
+    "script": "demo-1",
+    "methods": "first",
+    "graph": "first",
+    "methods_complete": true,
+    "graph_complete": true
+  },
+  "after": {
+    "session_id": "gap",
+    "package": "org.example.demo",
+    "version": "2",
+    "case_id": "UI-05",
+    "script": "demo-1",
+    "methods": "second",
+    "graph": "second",
+    "methods_complete": true,
+    "graph_complete": true
+  },
+  "methods": {
+    "a": "first",
+    "b": "second",
+    "only_in_a": [],
+    "only_in_b": [
+      {
+        "method": "showPage"
+      }
+    ],
+    "in_both": [
+      {
+        "method": "loadPage"
+      }
+    ],
+    "differing_args": [
+      {
+        "method": "loadPage"
+      }
+    ]
+  },
+  "graph": {
+    "a": "first",
+    "b": "second",
+    "only_in_a": [],
+    "only_in_b": [
+      {
+        "method": "showPage"
+      }
+    ],
+    "ok": true,
+    "comparable": true,
+    "package": "org.example.demo",
+    "graph_fingerprint_a": "demo",
+    "graph_fingerprint_b": "demo",
+    "hook_fingerprint_a": "scope",
+    "hook_fingerprint_b": "scope",
+    "common_nodes": 1,
+    "only_edges_a": [],
+    "only_edges_b": [
+      {
+        "source": 1,
+        "target": 2
+      }
+    ]
+  }
+}

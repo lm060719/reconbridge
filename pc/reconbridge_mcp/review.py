@@ -4,7 +4,7 @@ from copy import deepcopy
 import math
 from statistics import median
 
-from . import dependencies
+from . import dependencies, scenario_review
 
 SCHEMA = 2
 STATES = {"CONFIRMED", "PARTIAL", "INFERRED", "CONFLICTED", "UNKNOWN", "INVALIDATED"}
@@ -168,7 +168,7 @@ def performance(runs):
     return result
 
 
-def compare(before, after):
+def compare(before, after, scenario_diffs=None):
     a, b = migrate(before), migrate(after)
     differences = {}
     for key in ("package", *ENV):
@@ -194,7 +194,8 @@ def compare(before, after):
     graph_diff = dependencies.compare_graphs(
         a.get("dependency_graph"), b.get("dependency_graph"),
         package_changed=bool(packages and all(packages)))
-    return {"dependency_changes": graph_diff, "environment_changes_or_missing": differences, "median_delta": delta, "changes": changes,
+    scenarios = scenario_review.summarize(scenario_diffs, a["session"], b["session"], differences)
+    return {"scenario_changes": scenarios, "dependency_changes": graph_diff, "environment_changes_or_missing": differences, "median_delta": delta, "changes": changes,
             "static_changes": [k for k in ("bytes", "manifest", "permissions", "resources", "dependencies")
                                if all(k in d.get("apk", {}) for d in (a, b))
                                and a["apk"][k] != b["apk"][k]],

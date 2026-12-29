@@ -175,7 +175,7 @@ python $studio old.json --trace old.trace --pid 1234 --compare new.json --compar
 
 ```powershell
 python scripts/package_sdk.py
-python -m pip install --no-index dist/review-sdk/reconbridge_sdk-0.2.0-py3-none-any.whl
+python -m pip install --no-index dist/review-sdk/reconbridge_sdk-0.3.0-py3-none-any.whl
 ```
 
 ```python
@@ -189,7 +189,7 @@ with open("sdk-diff.html", "x", encoding="utf-8") as page:
     page.write(sdk.render_comparison(before, after))
 ```
 
-sdk.with_trace(report, path, pid) 返回包含轨迹的新副本。原始轨迹解析需要可选的 trace 依赖，版本见 pc/requirements-studio.txt。sdk.analyze、sdk.migrate、sdk.dashboard、sdk.render 与 Studio 共用实现。sdk.ReviewPlugins 支持声明输入字段的本地回调。安装后也可以用 python -m reconbridge_sdk 运行相同的离线命令行。版本号 0.2.0 仅指这套 Python 预览接口。
+sdk.with_trace(report, path, pid) 返回包含轨迹的新副本。原始轨迹解析需要可选的 trace 依赖，版本见 pc/requirements-studio.txt。sdk.analyze、sdk.migrate、sdk.dashboard、sdk.render 与 Studio 共用实现。sdk.ReviewPlugins 支持声明输入字段的本地回调。安装后也可以用 python -m reconbridge_sdk 运行相同的离线命令行。版本号 0.3.0 仅指这套 Python 预览接口。
 
 ## 比较两个版本的 Gradle 依赖
 
@@ -212,3 +212,18 @@ python $studio "$s/complete.json" --dependencies "$s/dependencies-before.json" -
 省略 --html 可输出 JSON。Python 调用 sdk.with_dependencies(report, path) 返回附带 dependency_graph 的副本。sdk.compare 和 MCP compare_reports 的 dependency_changes 按组件比较解析版本、直接引入状态和上游组件。约束边仅保留在原始图中。任一侧缺图、包含解析问题、模块或配置不一致、双方已知包名不同都会返回 incomplete，暂停增删判断。
 
 图只覆盖 Gradle 解析到的组件关系。所选配置直接声明的本地文件依赖会标记为缺口，子模块内嵌文件、原生库和最终 APK 经裁剪保留的内容需另行核对。单个图文件上限 8 MiB。运行 python scripts/check_studio_gradle.py <gradle可执行文件路径> 可用临时 Maven 仓库离线验证版本冲突和未解析依赖。
+
+## 在版本报告中查看场景差分
+
+打开 dist/studio-offline/scenario-comparison.html 查看合成示例。使用同一份样例生成 JSON 的命令如下。
+
+```powershell
+$s = "pc/samples/studio"
+python dist/studio-offline/reconbridge-studio.pyz "$s/complete.json" --compare "$s/gap.json" --scenario-diffs "$s/scenario-diffs.json" --out scenarios.json
+```
+
+以 pc/samples/studio/scenario-diffs.json 为模板。schema_version 设为 1。methods 填写已有 diff_scenarios 返回的对象，graph 填写已有 diff_call_graph_scenarios 返回的对象，可以只提供其中一类。CLI 只读取本地 JSON，文件上限 8 MiB。SDK 的 compare、render_comparison 以及 MCP compare_reports 接受同样的 scenario_diffs 对象。
+
+- before 和 after 分别填写基线和候选会话的 session_id、version、package、script 与 case_id 字符串。两侧的 methods 和 graph 分别填写对应差分中的 a 和 b 场景名称。确认各自采集完整后将对应的 methods_complete 或 graph_complete 设为 true。附件缺失与独立场景是否完整需要分别核对。
+- 会话绑定或设备环境检查失败时暂停场景比较。单类记录缺失、来源报错、顺序不匹配或调用图范围不一致时，另一类有效统计仍保留。查看 scenario_changes 获取状态、计数和阻塞原因。未提供的类型不会计为零。
+- 差分输入可能包含参数原文，请保存在受控目录。输出仅保留场景名称、汇总计数和状态，原会话本身仍可能含敏感信息。场景与版本的关联由提供者声明，旧差分无法独立证明归属。两个版本的命中次数或覆盖差异不能单独证明性能变化的原因。

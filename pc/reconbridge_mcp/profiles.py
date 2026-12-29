@@ -23,9 +23,9 @@ def configure(mcp):
         return result
 
     @mcp.tool()
-    def compare_reports(before: dict, after: dict) -> dict:
+    def compare_reports(before: dict, after: dict, scenario_diffs: dict | None = None) -> dict:
         """Compare two supplied offline reports with environment and sample checks."""
-        return compare(before, after)
+        return compare(before, after, scenario_diffs)
 
     @mcp.tool()
     def capability_inventory() -> dict:

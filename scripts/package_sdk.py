@@ -47,6 +47,8 @@ assert sdk.compare(a, b)["median_delta"] == {"cold_start_ms": 10}
 left = sdk.with_dependencies(a, samples / "dependencies-before.json")
 right = sdk.with_dependencies(b, samples / "dependencies-after.json")
 assert sdk.compare(left, right)["dependency_changes"]["added"] == ["example:extra"]
+scenarios = json.loads((samples / "scenario-diffs.json").read_bytes())
+assert sdk.compare(a, b, scenarios)["scenario_changes"]["status"] == "compared"
 assert "recorded attachment missing" in sdk.render(b)
 plugins = sdk.ReviewPlugins()
 plugins.register({"name":"count", "min_schema":1, "max_schema":2, "requires":["resources"]},
@@ -64,7 +66,7 @@ def build(output):
         root = Path(scratch)
         package = root / "reconbridge_sdk"
         package.mkdir()
-        for name in ("sdk", "studio", "review", "imports", "trace_metrics", "dependencies"):
+        for name in ("sdk", "studio", "review", "imports", "trace_metrics", "dependencies", "scenario_review"):
             source = (SOURCE / f"{name}.py").read_text(encoding="utf-8-sig")
             (package / f"{name}.py").write_bytes(source.encode("utf-8"))
         (package / "__init__.py").write_bytes(b"from .sdk import *\n")

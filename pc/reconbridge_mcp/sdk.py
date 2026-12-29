@@ -6,7 +6,7 @@ from . import dependencies
 from .review import METRICS, SCHEMA, ReviewPlugins, compare, migrate, review as analyze
 from .studio import dashboard, load_report, render, render_comparison
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = ["__version__", "capabilities", "load", "migrate", "analyze", "compare",
            "with_trace", "with_dependencies", "render", "render_comparison", "dashboard", "ReviewPlugins"]
 
@@ -19,6 +19,7 @@ def capabilities():
         "input_formats": ["session", "report.json", "review.json", "support-bundle.zip"],
         "metrics": dict(METRICS),
         "dependency_graph_schema": 1,
+        "scenario_diff_schema": 1,
         "plugin_fields": sorted(ReviewPlugins.available),
         "optional": {"trace": ["perfetto", "protobuf", "backports.zstd (Python < 3.14)"]},
     }
