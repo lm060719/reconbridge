@@ -2,7 +2,7 @@
 
 由 `scripts/generate_tool_catalog.py` 自动生成。PC 来自实际注册；手机端来自源码声明，非真机探测。
 
-PC：**103**；手机端：**49**。接口及功能范围以各工具说明为准。
+PC：**110**；手机端：**49**。接口及功能范围以各工具说明为准。
 
 | 工具 | PC | 手机 | 说明 |
 |---|---|---|---|
@@ -10,6 +10,7 @@ PC：**103**；手机端：**49**。接口及功能范围以各工具说明为�
 | `analyze_scenario_divergence` | ✓ | — | 从 A/B 调用图场景首次分叉自动定位源码条件。 |
 | `android_tool_status` | ✓ | — | Locate SDK apkanalyzer and optionally probe device UI Automator/Perfetto via adb. |
 | `begin_action_capture` | ✓ | — | Arm click/long-click + exact candidate methods, then return for manual demonstration. |
+| `capability_inventory` | ✓ | — | List PC tools by active profile. Device support requires separate diagnosis. |
 | `capture_call_graph_scenario` | ✓ | — | 围绕同一目标方法采集一次可做 A/B 差分的真实调用图场景。 |
 | `capture_divergence_probe` | ✓ | — | 采集 A/B 首次分叉条件的一个运行时值探针。 |
 | `capture_event_window` | ✓ | — | Poll events into a session JSONL file (up to 60s). Report every gap/restart/error. |
@@ -21,6 +22,7 @@ PC：**103**；手机端：**49**。接口及功能范围以各工具说明为�
 | `collect_events` | ✓ | ✓ | 连 hook 事件流(SSE)收集命中事件（参数/返回值/调用栈/dump 通知）。 |
 | `compare_action_demonstrations` | ✓ | — | Identify observed constants, dynamic values, missing parameters and ambiguous hits. |
 | `compare_divergence_probes` | ✓ | — | 比较已经采集的 A/B 条件探针值，并判断是否与源码 true/false 分支方向一致。 |
+| `compare_reports` | ✓ | — | Compare two supplied offline reports with environment and sample checks. |
 | `compare_root_cause_hypothesis` | ✓ | — | 重新比较已采集的根因假设实验，并返回验证前/后的根因排名变化。 |
 | `compare_value_lineage_runtime` | ✓ | — | 比较已采集的 A/B Runtime Value Lineage，找最早稳定值差异。 |
 | `configure_async_trace` | ✓ | — | Install two explicit Java hooks to observe the SAME task object across enqueue/execute. |
@@ -43,6 +45,7 @@ PC：**103**；手机端：**49**。接口及功能范围以各工具说明为�
 | `finish_action_capture` | ✓ | — | Finish a demonstration, associate clicks with methods and clean only its hooks. |
 | `ghidra_analyze` | ✓ | ✓ | 用 Ghidra headless 分析 .so，返回导出表 / 导入表 / 字符串 / 函数列表 / 可疑函数。 |
 | `hermes_decompile` | ✓ | ✓ | 反编译 React Native Hermes 字节码 .hbc（通常在 apk 的 assets/index.android.bundle）。 |
+| `index_session` | ✓ | — | Index a local investigation summary and evidence references. |
 | `inspect_action_plan` | ✓ | — | Read the reviewable plan and durable attempt history. |
 | `inspect_call_graph` | ✓ | — | 递归展开一个 Java 方法的静态调用图，并叠加会话里已有的 runtime 命中证据。 |
 | `inspect_condition_origin` | ✓ | — | 从已确认的 A/B 分叉条件继续追踪字段 writer/readers 或条件方法返回值来源。 |
@@ -65,7 +68,9 @@ PC：**103**；手机端：**49**。接口及功能范围以各工具说明为�
 | `post_hook` | ✓ | ✓ | 下发原始 hook 配置（M3 native / M5 Java）。 |
 | `prepare_index` | ✓ | — | 预热当前目标的 DEX SQLite 索引；首次解析 APK，之后所有新查询直接查数据库。 |
 | `prepare_target` | ✓ | — | 为会话准备 JADX 源码。已有反编译产物时直接复用，否则只反编译当前主 APK。 |
+| `preview_report` | ✓ | — | Preview filtered report and attachment contents locally without writing files. |
 | `proc_info` | ✓ | ✓ | 读取 /proc/<pid>/<what>，what ∈ maps\|status\|cmdline。 |
+| `project_history` | ✓ | — | Read indexed compatibility rows and identify conclusions needing revalidation. |
 | `pull_apk` | ✓ | ✓ | 拉取某应用的**全部** apk（base.apk + 所有 split_config.*.apk）到 PC 工作目录。 |
 | `pull_libs` | ✓ | ✓ | 拉取某应用 lib 目录下已落地的 native .so 到 PC 工作目录。 |
 | `rank_candidates` | ✓ | — | 从字符串 xref、方法名、类名与 Evidence Graph 中生成可解释的候选方法排序。 |
@@ -74,6 +79,7 @@ PC：**103**；手机端：**49**。接口及功能范围以各工具说明为�
 | `recent_events` | ✓ | ✓ | 取守护进程环形缓冲里**最近的命中事件**（事后采集，P0-1）——无需正连着 SSE。 |
 | `remote_shell` | ✓ | ✓ | 在设备上以 root 执行**白名单内**命令。优先用 argv 数组（安全，无需引号）。 |
 | `replay_ui_steps` | ✓ | — | Validate or execute up to 50 UI actions; save fresh before/after snapshots and stop on mismatch. |
+| `review_session` | ✓ | — | Inspect stored session receipts, gaps and metrics offline. |
 | `runtime_activity_action` | ✓ | ✓ | 在当前 Activity 上直接执行现有 Action Pipeline，不创建 Java Hook。 |
 | `runtime_context_status` | ✓ | ✓ | 实时读取目标进程当前 Application/Context/Activity/Lifecycle 状态。 |
 | `runtime_event_emit` | ✓ | ✓ | 从 PC 直接向在线 M5 Runtime EventBus 发事件。 |
@@ -100,6 +106,7 @@ PC：**103**；手机端：**49**。接口及功能范围以各工具说明为�
 | `runtime_state_remove` | ✓ | ✓ | 删除在线 M5 Runtime State 的一个 key，并返回旧值。 |
 | `runtime_state_set` | ✓ | ✓ | 直接写入在线 M5 Runtime State；支持 JSON 标量、对象和数组。 |
 | `search_target` | ✓ | — | 在当前分析目标中统一搜索源码 / 字符串 / 类 / 方法 / 字段。 |
+| `task_checkpoint` | ✓ | — | Record a local task checkpoint or list a queue. Never dispatches device commands. |
 | `toolchain_status` | ✓ | ✓ | 检查 PC 本地反编译工具链（jadx / DexKit / Ghidra / Hermes）是否就绪及其路径。 |
 | `trace_java` | ✓ | ✓ | 一步下发一个 Java 方法 trace 并采集命中（M5）。 |
 | `trace_target` | ✓ | — | 在当前会话目标上临时 trace 一个 Java 方法，命中即返回，并默认自动卸载 Hook。 |

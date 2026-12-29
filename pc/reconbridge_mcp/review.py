@@ -1,0 +1,199 @@
+"""Device-independent session review. Inputs are JSON, never executable plugins."""
+from collections import defaultdict
+from copy import deepcopy
+import math
+from statistics import median
+
+SCHEMA = 2
+STATES = {"CONFIRMED", "PARTIAL", "INFERRED", "CONFLICTED", "UNKNOWN", "INVALIDATED"}
+ENV = ("device_id", "model", "android", "abi", "component_version", "script", "case_id")
+METRICS = {
+    "cold_start_ms": "ms", "warm_start_ms": "ms", "hot_start_ms": "ms",
+    "main_wait_ms": "ms", "dropped_frames": "frames", "anr": "count",
+    "java_mb": "MiB", "native_mb": "MiB", "peak_memory_mb": "MiB",
+    "gc_ms": "ms", "cpu_pct": "%", "threads": "count", "fds": "count",
+    "ui_pass_pct": "%", "crashes": "count",
+}
+
+
+def migrate(report):
+    if report.get("schema_version", 1) not in (1, SCHEMA):
+        raise ValueError("unsupported report version")
+    doc = deepcopy(report if "session" in report else {"session": report})
+    doc["schema_version"] = SCHEMA
+    for key in ("artifacts", "events", "omissions", "gaps", "conclusions"):
+        doc.setdefault(key, [])
+    for item in doc["conclusions"]:
+        if item["status"] not in STATES:
+            raise ValueError("unknown conclusion status")
+        if item["status"] != "UNKNOWN" and not item.get("evidence_ids"):
+            raise ValueError("missing evidence references")
+        if item["status"] == "CONFLICTED" and len(set(item["evidence_ids"])) < 2:
+            raise ValueError("conflict requires both references")
+        if item["status"] == "CONFIRMED" and not item.get("verified_conditions"):
+            raise ValueError("missing verification")
+        s = doc["session"]
+        item.setdefault("version", s.get("version"))
+        item.setdefault("environment", {k: s.get(k) for k in ENV})
+        item.setdefault("integrity", s.get("integrity", "unknown"))
+    return doc
+
+
+def number(x):
+    return type(x) in (float, int) and math.isfinite(x)
+
+
+def timeline(doc):
+    tracks = defaultdict(list)
+    queued = defaultdict(list)
+    for i, raw in enumerate(doc["events"] + doc["artifacts"]):
+        e = dict(raw)
+        e.pop("enqueue_ref", None)
+        e.pop("unresolved", None)
+        e["index"] = i
+        e["ref"] = e.get("event_id") or e.get("artifact_id") or f"row-{i}"
+        stamp = e.get("timestamp", e.get("ts_ms", e.get("ts", e.get("created_at"))))
+        clock = e.get("clock", "host_ms" if "created_at" in e else "unknown")
+        e.update(timestamp=stamp, clock=clock)
+        for field in ("received_at", "alignment_error_ms"):
+            e.setdefault(field, None)
+        instance = e.get("process_instance_id")
+        scope = (e.get("device_id", doc["session"].get("device_id")), instance, e.get("task_id"))
+        if all(x is not None and x != "" for x in scope):
+            queued[scope].append(e)
+        tracks[(clock, scope[0], instance, e.get("pid"), e.get("tid"), e.get("source", e.get("kind")))].append(e)
+    for group in queued.values():
+        starts = [e for e in group if e.get("kind") == "enqueue"]
+        for e in group:
+            if e.get("kind") in ("run", "finish") and len(starts) == 1:
+                start = starts[0]
+                if (start["clock"] == e["clock"] != "unknown" and number(start["timestamp"])
+                        and number(e["timestamp"]) and start["timestamp"] > e["timestamp"]):
+                    continue
+                e["enqueue_ref"] = start["ref"]
+    result = []
+    for key, rows in tracks.items():
+        for e in rows:
+            if e.get("kind") in ("run", "finish") and "enqueue_ref" not in e:
+                e["unresolved"] = True
+        if key[0] != "unknown":
+            rows.sort(key=lambda e: e["timestamp"] if number(e["timestamp"]) else math.inf)
+        result.append({"track": list(key), "rows": rows})
+    return result
+
+
+def measured_rounds(doc):
+    """Derive intervals only from explicitly paired, same-instance millisecond samples."""
+    runs = deepcopy(doc.get("runs", []))
+    by_id = defaultdict(list)
+    for event in doc["events"]:
+        if event.get("event_id"):
+            by_id[event["event_id"]].append(event)
+    for run in runs:
+        for key, ids in run.get("intervals", {}).items():
+            if key not in METRICS or METRICS[key] != "ms" or key in run or len(ids) != 2:
+                continue
+            if not all(len(by_id[ref]) == 1 for ref in ids):
+                continue
+            start, end = (by_id[ref][0] for ref in ids)
+            if any(not start.get(k) or start[k] != end.get(k) for k in ("process_instance_id", "clock")):
+                continue
+            if start.get("device_id", doc["session"].get("device_id")) != end.get("device_id", doc["session"].get("device_id")):
+                continue
+            if not start["clock"].endswith("_ms") or any(not number(e.get("timestamp")) for e in (start, end)):
+                continue
+            if end["timestamp"] >= start["timestamp"]:
+                run[key] = end["timestamp"] - start["timestamp"]
+    return runs
+
+
+def performance(runs):
+    result = {}
+    for key, unit in METRICS.items():
+        samples = [{"round": i, "ref": r.get("intervals", {}).get(key, r.get("event_id")), "value": r[key]}
+                   for i, r in enumerate(runs) if r.get("ok") is True and number(r.get(key))
+                   and key not in r.get("missing", []) and r.get("complete") is not False]
+        values = [s["value"] for s in samples]
+        result[key] = dict(unit=unit, samples=samples, n=len(values),
+                           condition="successful rounds with available finite measurements",
+                           statistic="median and min/max",
+                           median=median(values) if values else None,
+                           range=[min(values), max(values)] if values else None)
+    return result
+
+
+def compare(before, after):
+    a, b = migrate(before), migrate(after)
+    differences = {}
+    for key in ("package", *ENV):
+        pair = [d["session"].get(key) for d in (a, b)]
+        if not all(pair) or pair[0] != pair[1]:
+            differences[key] = pair
+    reports = [review(d) for d in (a, b)]
+    delta = {}
+    for key in METRICS:
+        left, right = [r["performance"][key] for r in reports]
+        if not differences and min(left["n"], right["n"]) >= 3:
+            delta[key] = right["median"] - left["median"]
+    return {"environment_changes_or_missing": differences, "median_delta": delta,
+            "static_changes": [k for k in ("bytes", "manifest", "permissions", "resources", "dependencies")
+                               if all(k in d.get("apk", {}) for d in (a, b))
+                               and a["apk"][k] != b["apk"][k]],
+            "versions": [d["session"].get("version") for d in (a, b)],
+            "static": {k: [d.get("apk", {}).get(k) for d in (a, b)]
+                       for k in ("bytes", "manifest", "permissions", "resources", "dependencies")},
+            "reports": reports}
+
+
+def review(report):
+    d = migrate(report)
+    runs = measured_rounds(d)
+    gaps = d["gaps"] + d["omissions"]
+    for row in d["events"] + d["artifacts"]:
+        for receipt in row.get("receipts", []) or []:
+            if not isinstance(receipt, dict):
+                continue
+            if receipt.get("event_capture_error") or ("event_integrity" in receipt and
+                    (receipt["event_integrity"] if isinstance(receipt["event_integrity"], dict) else {}).get("complete") is not True):
+                gaps.append(receipt)
+        if row.get("complete") is False or row.get("kind") in ("gap", "restart", "loss") or row.get("capture_error"):
+            gaps.append(row)
+    integrity = "partial" if gaps or d.get("complete") is False else (
+        "complete" if d.get("complete") is True else "unknown")
+    windows = d.get("windows", [])
+    resources = {
+        "events": len(d["events"]),
+        "duration_ms": sum(w["duration_ms"] for w in windows) if windows and
+                       all(number(w.get("duration_ms")) for w in windows) else None,
+        "attachment_bytes": d.get("attachment_bytes"),
+        "retention_days": d["session"].get("retention_days"),
+    }
+    return {"schema_version": SCHEMA, "session": d["session"], "tracks": timeline(d),
+            "resources": resources,
+            "gaps": gaps, "integrity": integrity, "conclusions": d["conclusions"],
+            "performance": performance(runs), "runs": runs,
+            "failed_rounds": [i for i, r in enumerate(runs) if r.get("ok") is False]}
+
+
+def plugin_compatibility(manifest, available):
+    if not manifest["min_schema"] <= SCHEMA <= manifest["max_schema"]:
+        return "version_mismatch"
+    return "unsupported" if set(manifest["requires"]) - set(available) else "ready"
+
+
+
+class ReviewPlugins:
+    """Explicit local registration only. Reports cannot load Python code."""
+    def __init__(self):
+        self.readers = {}
+
+    def register(self, manifest, reader):
+        status = plugin_compatibility(manifest, {"tracks", "performance", "gaps", "resources"})
+        if status != "ready" or not callable(reader) or manifest["name"] in self.readers:
+            raise ValueError("incompatible or duplicate reader")
+        self.readers[manifest["name"]] = (tuple(manifest["requires"]), reader)
+
+    def run(self, report):
+        data = review(report)
+        return {name: reader({k: deepcopy(data[k]) for k in fields})
+                for name, (fields, reader) in self.readers.items()}

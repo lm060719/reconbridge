@@ -5646,6 +5646,8 @@ device_tools.register(mcp)
 ui_workflow.register(mcp)
 async_analysis.register(mcp)
 reports.register(mcp)
+from . import profiles
+profiles.configure(mcp)
 
 
 def main() -> None:
@@ -5656,6 +5658,9 @@ def main() -> None:
     # 其余情况照常起 stdio MCP server。
     import sys
     args = sys.argv[1:]
+    if args[:1] == ["--review"]:
+        from . import studio
+        return studio.main(args[1:])
     if "--dex-worker" in args:
         from . import dex_worker
         idx = args.index("--dex-worker")

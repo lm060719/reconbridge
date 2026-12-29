@@ -1,0 +1,67 @@
+"""Opt-in MCP profiles. Full remains the compatibility default."""
+import os
+from .review import review, compare
+
+LITE = set("""task_checkpoint project_history index_session capability_inventory review_session compare_reports device_status list_packages
+toolchain_status list_artifacts investigation_status diagnose_target event_stream_status
+preview_report export_investigation_report""".split())
+STANDARD = LITE | set("""analyze_apk_metadata android_tool_status capture_ui capture_perfetto
+replay_ui_steps correlate_async_events evidence_graph explain_evidence capture_event_window
+diff_scenarios diff_call_graph_scenarios list_scenarios list_call_graph_scenarios""".split())
+
+
+def configure(mcp):
+    mode = os.getenv("RECONBRIDGE_PROFILE", "full").lower()
+    allowed = {"full": None, "lite": LITE, "standard": STANDARD}[mode]
+
+    @mcp.tool()
+    def review_session(session_id: str) -> dict:
+        """Inspect stored session receipts, gaps and metrics offline."""
+        from .reports import cleanup_preview, preview_report
+        result = review(preview_report(session_id)["report"])
+        result["cleanup_preview"] = cleanup_preview(session_id)
+        return result
+
+    @mcp.tool()
+    def compare_reports(before: dict, after: dict) -> dict:
+        """Compare two supplied offline reports with environment and sample checks."""
+        return compare(before, after)
+
+    @mcp.tool()
+    def capability_inventory() -> dict:
+        """List PC tools by active profile. Device support requires separate diagnosis."""
+        return {"profile": mode, "loaded": sorted(names - disabled), "not_loaded": sorted(disabled)}
+
+    from .journal import Journal
+    from .settings import settings
+
+    def journal():
+        return Journal(settings.workdir / ".studio")
+
+    @mcp.tool()
+    def task_checkpoint(project: str, device: str, package: str, instance: str, action: str,
+                        task_id: str | None = None, payload: dict | None = None) -> dict:
+        """Record a local task checkpoint or list a queue. Never dispatches device commands."""
+        from .reports import redact
+        return {"result": journal().task(project, device, package, instance, action, task_id, redact(payload))}
+
+    @mcp.tool()
+    def index_session(session_id: str, metadata: dict | None = None) -> dict:
+        """Index a local investigation summary and evidence references."""
+        from .reports import preview_report, redact
+        doc = preview_report(session_id)["report"]
+        store = journal()
+        if metadata is not None:
+            doc = store.annotate(doc, redact(metadata))
+        return store.index(doc)
+
+    @mcp.tool()
+    def project_history(project: str, version: str | None = None) -> dict:
+        """Read indexed compatibility rows and identify conclusions needing revalidation."""
+        return {"sessions": journal().history(project, version)}
+
+    names = {t.name for t in mcp._tool_manager.list_tools()}
+    disabled = names - allowed if allowed is not None else set()
+    for name in disabled:
+        mcp.remove_tool(name)
+

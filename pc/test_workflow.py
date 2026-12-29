@@ -82,6 +82,8 @@ def test_ui_uncertain_input_is_not_retried(session,monkeypatch):
     monkeypatch.setattr(device,"shell",fail)
     result=ui.replay_ui_steps(session,[{"action":"tap","selector":{"text":"Go"}}]*2,True)
     assert len(calls)==1 and result["receipts"][0]["effect_unknown"]
+    assert result["receipts"][0]["error_code"] == "INPUT_CONFIRMATION_TIMEOUT"
+    assert result["receipts"][0]["retryable"] is False
 
 
 def test_snapshot_screenshot_and_cleanup(session,monkeypatch):

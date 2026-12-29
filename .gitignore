@@ -1,5 +1,6 @@
 # ---- Python (MCP server) ----
 pc/.venv/
+pc/.hostenv/
 pc/.venv-build/
 **/__pycache__/
 *.py[cod]

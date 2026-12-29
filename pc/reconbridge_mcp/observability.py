@@ -63,6 +63,9 @@ def diagnose_target(package: str) -> dict:
     A missing Runtime connection does NOT prove that LSPosed scope is disabled.
     """
     validate_package(package)
+    from .review import SCHEMA
+    versions = {"pc_report_schema": SCHEMA, "protocol": None, "stream_id": None, "daemon": None, "module": None,
+                "installed_tracer_code": None, "instances": [], "capabilities": {}}
     checks: list[dict[str, Any]] = []
     def add(name: str, status: str, detail: Any, hint: str = "") -> None:
         checks.append({"check": name, "status": status, "detail": detail, "hint": hint})
@@ -71,14 +74,24 @@ def diagnose_target(package: str) -> dict:
         "本地静态工具缺失不影响已安装的动态 Hook。")
     try:
         health = client.get_json("/health")
+        versions.update(daemon=health.get("version"), module=health.get("module_version"),
+                        protocol=health.get("protocol_version"))
+        for key, minimum in {"event_integrity": 1, "jni_mappings": 3}.items():
+            actual = (health.get("capabilities") or {}).get(key)
+            versions["capabilities"][key] = ("unsupported" if actual is None else
+                "ready" if isinstance(actual, int) and actual >= minimum else "version_mismatch")
+        if any(v != "ready" for v in versions["capabilities"].values()):
+            versions["hint"] = "Check daemon and client versions, restart the service and recheck."
         add("daemon", "ok" if health.get("status") == "ok" else "error", health)
     except Exception as exc:
         add("daemon", "error", safe_error(exc), "检查 adb 授权/多设备选择、root、模块启用和 wifi 地址/token。")
-        return {"ok": False, "package": package, "checks": checks}
+        return {"ok": False, "package": package, "checks": checks, "versions": versions}
     try:
         packages = client.get_json("/packages").get("packages", [])
         target = next((p for p in packages if p.get("package") == package), None)
         tracer = next((p for p in packages if p.get("package") == "com.reconbridge.tracer"), None)
+        versions["installed_tracer_code"] = (tracer or {}).get("versionCode")
+        versions["target_code"] = (target or {}).get("versionCode")
         add("target_installed", "ok" if target else "error", target)
         add("tracer_installed", "ok" if tracer else "warning", tracer,
             "安装版本不代表当前进程加载的版本；以 Runtime 回报为准。")
@@ -107,6 +120,15 @@ def diagnose_target(package: str) -> dict:
             "无连接可能是进程未启动、尚无 Hook 配置、Tracer 未启用或作用域未勾选；不能仅凭无连接确定原因。")
         for row in rows:
             runtime = row.get("runtime") or {}
+            loaded = runtime.get("tracer_version_code")
+            installed_code = versions["installed_tracer_code"]
+            mismatch = loaded is not None and installed_code is not None and str(loaded) != str(installed_code)
+            instance = {k: runtime.get(k) for k in ("pid", "process_instance_id", "tracer_version",
+                        "tracer_version_code", "native_status_version", "module_version")}
+            instance.update(process=row.get("process"), mismatch=mismatch if loaded is not None and installed_code is not None else None)
+            versions["instances"].append(instance)
+            if mismatch:
+                add("tracer_version", "warning", instance, "Restart the target process and check loaded versions.")
             if is_native_runtime(row):
                 hooks = runtime.get("hooks", [])
                 installed = {h.get("id") for h in hooks if h.get("status") == "installed"}
@@ -140,11 +162,12 @@ def diagnose_target(package: str) -> dict:
         add("runtime", "unknown", safe_error(exc))
     try:
         stream = event_stream_status()
+        versions["stream_id"] = stream.get("stream_id")
         add("event_stream", "ok" if stream["integrity"]["supported"] else "warning", stream,
             "检查区间完整性时必须使用开始时的 stream_id 和 latest_seq。")
     except Exception as exc:
         add("event_stream", "unknown", safe_error(exc))
-    return {"ok": all(c["status"] == "ok" for c in checks), "package": package, "checks": checks}
+    return {"ok": all(c["status"] == "ok" for c in checks), "package": package, "checks": checks, "versions": versions}
 
 
 def capture_event_window(session_id: str, seconds: float = 10, max_events: int = 10000) -> dict:
@@ -164,7 +187,8 @@ def capture_event_window(session_id: str, seconds: float = 10, max_events: int =
     report: dict[str, Any] = {"session_id": session_id, "package": state["package"],
         "path": str(path), "start_seq": cursor, "stream_id": epoch, "count": 0,
         "complete": True if epoch else None, "scope": "daemon_ingress", "upstream_loss": "unknown", "issues": []}
-    deadline = time.monotonic() + seconds
+    started = time.monotonic()
+    deadline = started + seconds
     with path.open("x", encoding="utf-8") as output:
         while True:
             try:
@@ -180,7 +204,10 @@ def capture_event_window(session_id: str, seconds: float = 10, max_events: int =
                         report["complete"] = False
                         report["issues"].append({"reason": "max_events"})
                         break
-                    output.write(json.dumps(event, ensure_ascii=False) + "\n")
+                    saved = dict(event)
+                    saved.setdefault("received_at", time.time_ns() // 1_000_000)
+                    saved.setdefault("stream_id", epoch)
+                    output.write(json.dumps(saved, ensure_ascii=False) + "\n")
                     report["count"] += 1
                 cursor = data["latest_seq"]
                 output.flush()
@@ -191,6 +218,8 @@ def capture_event_window(session_id: str, seconds: float = 10, max_events: int =
                 report["complete"] = False
                 report["issues"].append({"reason": "transport_error", "error": safe_error(exc)})
                 break
+    report.update(duration_ms=round(1000 * (time.monotonic() - started)),
+                  attachment_bytes=path.stat().st_size, retention_days=None, max_events=max_events)
     report["end_seq"] = cursor
     report["ok"] = report["complete"] is True
     path.with_suffix(".json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

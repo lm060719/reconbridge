@@ -4,6 +4,8 @@
 
 把 M1 的手机静态接口 + PC 本地反编译工具链，封装成 Claude Code 可直接调用的 MCP 工具。
 
+[Studio 离线审阅与任务日志](STUDIO.md) · [主机验证状态](../docs/validation/studio-host.md)
+
 ## 能力总览
 
 完整的 PC/手机工具清单由注册信息生成，见 [TOOL_CATALOG.md](TOOL_CATALOG.md)。诊断、事件完整性和 JNI 映射见 [OBSERVABILITY.md](OBSERVABILITY.md)。

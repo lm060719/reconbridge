@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "complete": false,
+  "session": {
+    "package": "org.example.demo",
+    "device_id": "synthetic-A",
+    "process_instance_id": "P1",
+    "model": "Demo",
+    "android": "17",
+    "abi": "arm64",
+    "component_version": "sample",
+    "version": "2",
+    "case_id": "UI-05",
+    "script": "demo-1",
+    "session_id": "gap",
+    "evidence_graph": {
+      "nodes": {
+        "tap": {
+          "label": "Input"
+        },
+        "ack": {
+          "label": "Receipt"
+        }
+      },
+      "edges": [
+        {
+          "source": "tap",
+          "target": "ack",
+          "relation": "receipt"
+        }
+      ]
+    }
+  },
+  "artifacts": [
+    {
+      "kind": "UI",
+      "artifact_id": "ack",
+      "ok": false,
+      "created_at": 100,
+      "receipts": [
+        {
+          "input_attempted": true,
+          "effect_unknown": true,
+          "ok": false
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "kind": "finish",
+      "event_id": "5",
+      "timestamp": 100,
+      "clock": "elapsed_ms",
+      "task_id": "t",
+      "source": "JNI",
+      "process_instance_id": "P2"
+    },
+    {
+      "kind": "restart",
+      "event_id": "4",
+      "timestamp": 80,
+      "clock": "elapsed_ms",
+      "task_id": "t",
+      "source": "Native",
+      "process_instance_id": "P2"
+    },
+    {
+      "kind": "frame",
+      "event_id": "3",
+      "timestamp": 60,
+      "clock": "elapsed_ms",
+      "task_id": "t",
+      "source": "Perfetto",
+      "process_instance_id": "P1"
+    },
+    {
+      "kind": "run",
+      "event_id": "2",
+      "timestamp": 40,
+      "clock": "elapsed_ms",
+      "task_id": "t",
+      "source": "Async",
+      "process_instance_id": "P1"
+    },
+    {
+      "kind": "tap",
+      "event_id": "0",
+      "timestamp": 0,
+      "clock": "elapsed_ms",
+      "task_id": "t",
+      "source": "UI",
+      "process_instance_id": "P1"
+    }
+  ],
+  "omissions": [
+    {
+      "path": "frame.json",
+      "reason": "recorded attachment missing"
+    }
+  ],
+  "runs": [
+    {
+      "ok": true,
+      "cold_start_ms": 155,
+      "event_id": "0"
+    },
+    {
+      "ok": true,
+      "cold_start_ms": 158,
+      "event_id": "1"
+    },
+    {
+      "ok": true,
+      "cold_start_ms": 161,
+      "event_id": "2"
+    },
+    {
+      "ok": false
+    }
+  ]
+}

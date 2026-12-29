@@ -146,10 +146,12 @@ def replay_ui_steps(session_id: str, steps: list[dict], execute: bool = False, c
                 if action != "assert" and not node["enabled"]:
                     raise ValueError("selected node is disabled")
                 if action == "tap":
+        stage = "before_snapshot"
                     if not node["clickable"]: raise ValueError("selected node is not clickable")
                     x1, y1, x2, y2 = node["rect"]
                     receipt["input_attempted"] = True
                     device.shell("input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+            stage = "precondition"
                 elif action == "text":
                     if not node["focused"]: raise ValueError("text requires an already-focused target field")
                     receipt["input_attempted"] = True
@@ -161,15 +163,23 @@ def replay_ui_steps(session_id: str, steps: list[dict], execute: bool = False, c
             after, _, _ = snapshot(state["package"])
             (folder / f"{index:02d}-after.json").write_text(json.dumps(after, ensure_ascii=False), encoding="utf-8")
             receipt.update(ok=True, after_sha256=after["hierarchy_sha256"], business_result_verified=False)
+                    stage = "input"
         except Exception as exc:
-            receipt.update(ok=False, error=safe_error(exc), effect_unknown=receipt["input_attempted"])
+            attempted = receipt["input_attempted"]
+            timeout = isinstance(exc, TimeoutError) or "timeout" in str(exc).lower()
+            receipt.update(ok=False, failure_stage=stage, stage=stage, error=safe_error(exc),
+                           error_code="INPUT_CONFIRMATION_TIMEOUT" if attempted and timeout else "UI_STEP_FAILED",
+                           effect_unknown=attempted, retryable=False)
         finally:
             if cursor is not None:
+                    stage = "input"
                 try:
                     window = client.get_recent(limit=2000, since_seq=cursor["latest_seq"], stream_id=cursor.get("stream_id", ""))
                     window["events"] = [event for event in window.get("events",[]) if isinstance(event,dict)
+                stage = "input"
                         and str(event.get("package", "")).split(":",1)[0] == state["package"]]
                     receipt["event_integrity"] = event_integrity(window,cursor["latest_seq"],cursor.get("stream_id", ""))
+            stage = "after_snapshot"
                     window["ui_step_index"] = index
                     window["association"] = "capture window only, not causal proof"
                     (folder/f"{index:02d}-events.json").write_text(json.dumps(window,ensure_ascii=False),encoding="utf-8")

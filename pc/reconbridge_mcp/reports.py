@@ -1,7 +1,6 @@
 """Offline investigation reports and sanitized, bounded support bundles."""
 from __future__ import annotations
 import hashlib
-import html
 import json
 import os
 import re
@@ -10,7 +9,7 @@ import stat
 import zipfile
 from itertools import islice
 from pathlib import Path
-from . import investigation, external
+from . import investigation, external, studio
 from .settings import settings
 from .client import client
 
@@ -134,21 +133,115 @@ def collect(session_id: str) -> tuple[dict, dict[str, bytes]]:
     return document, files
 
 
-def export_investigation_report(session_id: str) -> dict:
+def _share(session_id, sensitive_fields, exclude_attachments, exclude):
+    from .journal import Journal
+    document, files = collect(session_id)
+    document = Journal.enrich(settings.workdir / ".studio", document)
+    keys = {k.casefold() for k in sensitive_fields or []}
+    excluded = set(exclude or [])
+
+    def clean(obj):
+        if isinstance(obj, dict):
+            return {k: "[redacted]" if k.casefold() in keys else clean(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [clean(v) for v in obj]
+        return obj
+
+    document.update(events=[], gaps=[], artifacts=[])
+    retained_bytes = 0
+    selected = {}
+    for name, content in files.items():
+        if name in excluded:
+            document["omissions"].append({"path": name, "reason": "excluded by user"})
+            continue
+        item = json.loads(content)
+        if name.startswith("workflow/") and name.endswith("/record.json"):
+            document["artifacts"].append(item)
+        elif not exclude_attachments and name.endswith("-events.json") and isinstance(item, dict):
+            document["events"].extend(x for x in item.get("events", []) if isinstance(x, dict))
+        elif not exclude_attachments and name.startswith("events/"):
+            if name.endswith(".jsonl") and isinstance(item, list):
+                document["events"].extend(x for x in item if isinstance(x, dict))
+            elif isinstance(item, dict):
+                document.setdefault("windows", []).append(item)
+                document["gaps"].extend(item.get("issues") or [])
+        if not exclude_attachments:
+            encoded = json.dumps(clean(item), ensure_ascii=False, indent=2).encode()
+            if len(encoded) > FILE_LIMIT or retained_bytes + len(encoded) > BUNDLE_LIMIT:
+                document["omissions"].append({"path": name, "reason": "filtered attachment size budget"})
+                continue
+            retained_bytes += len(encoded)
+            selected[name] = encoded
+    if exclude_attachments and files:
+        document["omissions"].append({"reason": "attachments excluded by user"})
+    document["attachment_bytes"] = sum(map(len, selected.values()))
+    for key in ("runs", "conclusions", "apk"):
+        if key in document["session"]:
+            document[key] = document["session"][key]
+    filtered = clean(document)
+    # Preserve container types when excluding a complete section.
+    for field in ("artifacts", "events", "gaps", "windows", "omissions", "runs", "conclusions"):
+        if field in keys:
+            filtered[field] = []
+    if "conclusions" in filtered and keys.intersection({"status", "evidence_ids", "verified_conditions"}):
+        filtered["conclusions"] = []
+    if "session" in keys:
+        filtered["session"] = {}
+    if "evidence_graph" in keys:
+        filtered["session"]["evidence_graph"] = {}
+    if "receipts" in keys:
+        for item in filtered["artifacts"]:
+            item.pop("receipts", None)
+    return filtered, selected
+
+
+def cleanup_preview(session_id: str) -> dict:
+    """Size known local storage classes. No deletion or device operations."""
+    path = investigation._session_path(session_id)
+    issues = []
+    groups = {"original_evidence": [path], "exports": [], "shared_rebuildable_cache": []}
+    for suffix in (".events", ".workflow", ".call-scenarios", ".reports"):
+        key = "exports" if suffix == ".reports" else "original_evidence"
+        groups[key].extend(_scan_evidence(path.with_suffix(suffix), issues)[0])
+    groups["shared_rebuildable_cache"] = _scan_evidence(settings.workdir / ".index", issues)[0]
+    result = {}
+    for key, paths in groups.items():
+        sizes = []
+        for file in paths:
+            try:
+                info = file.lstat()
+                if not _is_link(info) and stat.S_ISREG(info.st_mode):
+                    sizes.append(info.st_size)
+            except OSError:
+                issues.append({"path": file.name, "reason": "unavailable"})
+        result[key] = {"files": len(sizes), "bytes": sum(sizes)}
+    return {"groups": result, "issues": issues, "deleted": False}
+
+
+def preview_report(session_id: str, sensitive_fields: list[str] | None = None,
+                   exclude_attachments: bool = False, exclude: list[str] | None = None) -> dict:
+    """Preview filtered report and attachment contents locally without writing files."""
+    document, files = _share(session_id, sensitive_fields, exclude_attachments, exclude)
+    return {"report": document, "attachments": {k: json.loads(v) for k, v in files.items()}}
+
+
+def export_investigation_report(session_id: str, sensitive_fields: list[str] | None = None,
+                                exclude_attachments: bool = False, exclude: list[str] | None = None) -> dict:
     """Export offline JSON and escaped HTML reports plus a sanitized support ZIP with hashes.
 
     Includes bounded session JSON/JSONL evidence; excludes screenshots, XML, Perfetto, APKs
     and credentials. Makes no network request and does not upload any file.
     """
-    document, files = collect(session_id)
-    folder = investigation._session_path(session_id).with_suffix(".reports") / secrets.token_hex(8)
+    document, files = _share(session_id, sensitive_fields, exclude_attachments, exclude)
+    folder = investigation._session_path(session_id).with_suffix(".reports")
+    device_id = document["session"].get("device_id")
+    if device_id:
+        folder /= hashlib.sha256(str(device_id).encode()).hexdigest()[:24]
+    folder /= secrets.token_hex(8)
     folder.mkdir(parents=True, exist_ok=False)
     encoded = json.dumps(document, ensure_ascii=False, indent=2)
     files["report.json"] = encoded.encode()
-    title = html.escape(str(document["session"].get("package", "Investigation")))
-    rows = "".join("<tr>" + "".join(f"<td>{html.escape(str(record.get(key,'')))}</td>" for key in ("artifact_id","kind","ok","created_at")) + "</tr>" for record in document["artifacts"])
-    issues = "".join(f"<li>{html.escape(str(item))}</li>" for item in document["omissions"])
-    page = f'<!doctype html><html lang="zh"><meta charset="utf-8"><title>{title} — ReconBridge</title><style>body{{font:16px system-ui;max-width:1000px;margin:40px auto;padding:0 20px}}pre{{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f5f7;padding:20px}}h1{{font-size:28px}}td,th{{padding:8px;text-align:left;border-bottom:1px solid #ddd}}</style><h1>{title}</h1><p>会话 {html.escape(session_id)} · 离线调查记录 · 完整性未确认</p><h2>采集与执行结果</h2><p>{len(document["artifacts"])} 个工作流记录；原始图像和二进制不包含在故障包内。</p><table><tr><th>证据 ID</th><th>类型</th><th>执行成功</th><th>时间（毫秒）</th></tr>{rows}</table><h2>未纳入的文件</h2><ul>{issues}</ul><h2>结构化证据与限制</h2><pre>{html.escape(encoded)}</pre></html>'
+    page = studio.render(document)
     files["report.html"] = page.encode()
     manifest = {"schema_version":1, "files":{name:{"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()} for name,data in files.items()}}
     files["manifest.json"] = json.dumps(manifest,indent=2).encode()
@@ -168,4 +261,5 @@ def export_investigation_report(session_id: str) -> dict:
 
 
 def register(mcp) -> None:
+    mcp.tool()(preview_report)
     mcp.tool()(export_investigation_report)
