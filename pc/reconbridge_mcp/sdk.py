@@ -1,0 +1,34 @@
+"""Public offline review API. All analysis functions preserve caller-owned documents."""
+from pathlib import Path
+
+from .imports import attach_trace
+from .review import METRICS, SCHEMA, ReviewPlugins, compare, migrate, review as analyze
+from .studio import dashboard, load_report, render, render_comparison
+
+__version__ = "0.1.0"
+__all__ = ["__version__", "capabilities", "load", "migrate", "analyze", "compare",
+           "with_trace", "render", "render_comparison", "dashboard", "ReviewPlugins"]
+
+
+def capabilities():
+    return {
+        "sdk_version": __version__,
+        "read_schemas": [1, SCHEMA],
+        "write_schema": SCHEMA,
+        "input_formats": ["session", "report.json", "review.json", "support-bundle.zip"],
+        "metrics": dict(METRICS),
+        "plugin_fields": sorted(ReviewPlugins.available),
+        "optional": {"trace": ["perfetto", "protobuf"]},
+    }
+
+
+def load(path):
+    """Read and normalize one local session, JSON review or verified support bundle."""
+    return load_report(Path(path))
+
+
+def with_trace(report, path, pid):
+    """Attach observations from one distinct local trace to a copy of a report."""
+    doc = migrate(report)
+    attach_trace(doc, Path(path), pid)
+    return doc

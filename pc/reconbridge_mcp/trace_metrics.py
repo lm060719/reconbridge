@@ -1,0 +1,155 @@
+"""Android FrameTimeline and main-thread scheduling from a single, PID-filtered trace."""
+from functools import lru_cache
+from itertools import accumulate
+from statistics import median
+
+
+@lru_cache(maxsize=1)
+def frame_message():
+    """Minimal wire-compatible view of the optional Android TracePacket extension."""
+    from google.protobuf import descriptor_pb2, descriptor_pool, message_factory
+
+    schema = descriptor_pb2.FileDescriptorProto(name="studio_surface.proto", syntax="proto2")
+    field = descriptor_pb2.FieldDescriptorProto
+    surface = schema.message_type.add(name="Surface")
+    for number, name in ((1, "cookie"), (2, "token"), (4, "pid"), (6, "present_type")):
+        surface.field.add(name=name, number=number, type=field.TYPE_INT64, label=field.LABEL_OPTIONAL)
+    frame = schema.message_type.add(name="Frame")
+    frame.field.add(name="actual_surface", number=4, type=field.TYPE_MESSAGE,
+                    type_name=".Surface", label=field.LABEL_OPTIONAL)
+    pool = descriptor_pool.DescriptorPool()
+    pool.Add(schema)
+    return message_factory.GetMessageClass(pool.FindMessageTypeByName("Frame"))
+
+
+def read_frame(packet, pid, clock, emit, issues):
+    from google.protobuf.unknown_fields import UnknownFieldSet
+
+    if "frame_timeline_event" in packet.DESCRIPTOR.fields_by_name:
+        if not packet.HasField("frame_timeline_event"):
+            return
+        encoded = [packet.frame_timeline_event.SerializeToString()]
+    else:
+        encoded = [f.data for f in UnknownFieldSet(packet) if f.field_number == 76 and f.wire_type == 2]
+    for data in encoded:
+        surface = frame_message().FromString(data).actual_surface
+        if not surface.HasField("pid") or surface.pid != pid:
+            continue
+        if not packet.HasField("timestamp") or not surface.HasField("cookie"):
+            issues["incomplete SurfaceFrame identity"] += 1
+            continue
+        emit(packet.timestamp, clock, "surface_frame", trace_type="surface",
+             cookie=surface.cookie, token=surface.token if surface.HasField("token") else None,
+             present_type=surface.present_type)
+
+
+def read_schedule(bundle, pid, emit, issues):
+    """Decode both scheduler encodings without retaining other threads' names."""
+    cpu = bundle.cpu if bundle.HasField("cpu") else None
+    clock = bundle.ftrace_clock
+    clock_key = f"ftrace_{clock}"
+    if clock in (1, 3):
+        clock_key += f"_cpu{cpu}"
+
+    def record(timestamp, kind):
+        emit(timestamp, clock_key, kind, tid=pid, cpu=cpu, trace_type="scheduler",
+             comparable=clock not in (1, 3))
+
+    for row in bundle.event:
+        if not row.HasField("timestamp"):
+            continue
+        if row.HasField("sched_waking") and row.sched_waking.pid == pid:
+            record(row.timestamp, "waking")
+        elif row.HasField("sched_switch"):
+            switch = row.sched_switch
+            if switch.next_pid == pid:
+                record(row.timestamp, "switch_in")
+            elif switch.prev_pid == pid:
+                record(row.timestamp, "switch_out")
+        elif row.HasField("sched_process_exit") and row.sched_process_exit.pid == pid:
+            record(row.timestamp, "exit")
+    if bundle.HasField("compact_sched"):
+        compact = bundle.compact_sched
+        for timestamps, tids, kind in (
+            (compact.waking_timestamp, compact.waking_pid, "waking"),
+            (compact.switch_timestamp, compact.switch_next_pid, "switch_in"),
+        ):
+            if len(timestamps) != len(tids):
+                issues["incomplete compact scheduler arrays"] += 1
+                continue
+            for ts, tid in zip(accumulate(timestamps), tids):
+                if tid == pid:
+                    record(ts, kind)
+
+
+def summarize(events, gaps):
+    """Count observed surface presentations and pair unambiguous waking/switch-in records."""
+    surfaces = [e for e in events if e.get("trace_type") == "surface"]
+    schedule = [e for e in events if e.get("trace_type") == "scheduler"]
+    if not surfaces and not schedule:
+        return None
+    reasons = {g["reason"] for g in gaps}
+    common = reasons & {"producer reported packet loss", "compressed packets not decoded",
+                        "event budget", "multiple process lifetimes"}
+    frames_blocked = common | (reasons & {"incomplete SurfaceFrame identity"})
+    wait_blocked = common | (reasons & {"ftrace event loss", "incomplete compact scheduler arrays",
+                                        "ftrace data errors"})
+    seen = set()
+    dropped = []
+    for event in surfaces:
+        if event["cookie"] in seen:
+            frames_blocked.add("duplicate SurfaceFrame cookie")
+        seen.add(event["cookie"])
+        if event["present_type"] == 4:
+            dropped.append(event["event_id"])
+        elif event["present_type"] not in (1, 2, 3):
+            frames_blocked.add("unknown presentation state")
+
+    waits = []
+    unpaired = 0
+    if len({e["clock"] for e in schedule}) > 1 or any(not e["comparable"] for e in schedule):
+        wait_blocked.add("incompatible scheduler clocks")
+    ordered = sorted(schedule, key=lambda e: e["timestamp"])
+    if any(e["kind"] == "exit" for e in ordered[:-1]):
+        wait_blocked.add("multiple process lifetimes")
+        frames_blocked.add("multiple process lifetimes")
+    if not wait_blocked:
+        pending = None
+        for event in ordered:
+            kind = event["kind"]
+            if kind == "waking":
+                if pending is not None:
+                    wait_blocked.add("ambiguous repeated wakeup")
+                    break
+                pending = event
+            elif pending is not None:
+                if kind == "switch_in" and event["timestamp"] > pending["timestamp"]:
+                    waits.append({"ms": (event["timestamp"] - pending["timestamp"]) / 1e6,
+                                  "refs": [pending["event_id"], event["event_id"]]})
+                else:
+                    unpaired += 1
+                pending = None
+        unpaired += int(pending is not None)
+    if unpaired:
+        wait_blocked.add("unpaired wakeup")
+    if not surfaces:
+        frames_blocked.add("no actual SurfaceFrame records")
+    if not waits and not wait_blocked:
+        wait_blocked.add("no paired wakeup and switch-in")
+    summary = {"surface_count": len(surfaces), "observed_drop_refs": dropped,
+               "frame_issues": sorted(frames_blocked), "scheduler_issues": sorted(wait_blocked),
+               "paired_wakeups": len(waits), "unpaired_wakeups": unpaired}
+    metrics, refs = {}, {}
+    if not frames_blocked:
+        metrics["dropped_surface_frames"] = len(dropped)
+        refs["dropped_surface_frames"] = dropped or list(dict.fromkeys([surfaces[0]["event_id"], surfaces[-1]["event_id"]]))
+    if not wait_blocked:
+        ordered_waits = sorted(waits, key=lambda w: w["ms"])
+        summary["longest_wakeups"] = ordered_waits[-5:][::-1]
+        middle = len(waits) // 2
+        center = ordered_waits[(len(waits)-1)//2:middle+1]
+        metrics["main_wakeup_median_ms"] = median(w["ms"] for w in center)
+        metrics["main_wakeup_max_ms"] = ordered_waits[-1]["ms"]
+        refs["main_wakeup_median_ms"] = [ref for w in center for ref in w["refs"]]
+        refs["main_wakeup_max_ms"] = ordered_waits[-1]["refs"]
+    return {"ok": bool(metrics), "trace_summary": summary, "refs": refs, **metrics}

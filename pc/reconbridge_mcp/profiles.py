@@ -1,6 +1,6 @@
 """Opt-in MCP profiles. Full remains the compatibility default."""
 import os
-from .review import review, compare
+from .sdk import analyze, capabilities, compare
 
 LITE = set("""task_checkpoint project_history index_session capability_inventory review_session compare_reports device_status list_packages
 toolchain_status list_artifacts investigation_status diagnose_target event_stream_status
@@ -18,7 +18,7 @@ def configure(mcp):
     def review_session(session_id: str) -> dict:
         """Inspect stored session receipts, gaps and metrics offline."""
         from .reports import cleanup_preview, preview_report
-        result = review(preview_report(session_id)["report"])
+        result = analyze(preview_report(session_id)["report"])
         result["cleanup_preview"] = cleanup_preview(session_id)
         return result
 
@@ -30,7 +30,7 @@ def configure(mcp):
     @mcp.tool()
     def capability_inventory() -> dict:
         """List PC tools by active profile. Device support requires separate diagnosis."""
-        return {"profile": mode, "loaded": sorted(names - disabled), "not_loaded": sorted(disabled)}
+        return {"profile": mode, "review_sdk": capabilities(), "loaded": sorted(names - disabled), "not_loaded": sorted(disabled)}
 
     from .journal import Journal
     from .settings import settings

@@ -72,6 +72,24 @@ def render(report):
     page.append(raw(data["gaps"]) + "</section>")
     page.append("<details><summary>会话详情</summary>" + raw(s) + "</details>")
     heading(2)
+    if data["aligned_timelines"]:
+        visible = {}
+        for track in data["tracks"]:
+            if len(visible) >= 2000:
+                break
+            for row in track["rows"][:2000-len(visible)]:
+                visible[row["index"]] = row
+        for group in data["aligned_timelines"]:
+            page.append("<details open><summary>同一轨迹内的开机时间轴 · " + esc(group["trace_id"]) + "</summary>")
+            page.append("<small>相对首条已对齐事件的毫秒数。约等号表示使用时钟锚点估算。</small><ol>")
+            for idx in group["ordered_indices"]:
+                row = visible.get(idx)
+                if row is None:
+                    continue
+                delta = (row["boot_ns"] - group["origin_boot_ns"]) / 1e6
+                mark = "" if row.get("alignment_method") == "boot clock" else "≈"
+                page.append(f'<li><a href="#r{idx}">{mark}{delta:.3f} ms　{esc(row.get("kind"))}</a></li>')
+            page.append("</ol></details>")
     links = []
     remaining = 2000
     for track in data["tracks"]:
@@ -102,6 +120,20 @@ def render(report):
         page.append(f'<small>已核对归档清单中的 {esc(report["bundle_verified_files"])} 个文件</small>')
     if data.get("incidents"):
         page.append("<section>应用崩溃与 ANR 记录" + raw(data["incidents"]) + "</section>")
+    for run in data["runs"]:
+        if run.get("trace_summary"):
+            trace = run["trace_summary"]
+            if trace.get("longest_wakeups"):
+                page.append("<section><b>主线程唤醒至运行耗时（最长 5 次）</b>")
+                top = trace["longest_wakeups"][:5]
+                peak = max(point["ms"] for point in top)
+                for point in top:
+                    width = 100 * point["ms"] / peak if peak else 0
+                    page.append(f'<p>{point["ms"]:.4g} ms</p><div class="bar"><i style="width:{width:.2f}%"></i></div>')
+                    page.append(_sample_links(data, "", [{"round": 0, "ref": point["refs"], "value": ""}], timing=True))
+                page.append("</section>")
+            page.append("<section><b>Perfetto 帧与调度</b><p>按应用表面逐帧统计。主线程延迟从调度唤醒开始，"
+                        "到线程首次获得 CPU 为止。</p>" + raw(run["trace_summary"]) + "</section>")
     if data["sampled_peak_rss"]:
         page.append("<section>采样 RSS 峰值（MiB）" + raw(data["sampled_peak_rss"]) + "</section>")
     heading(4)
@@ -111,7 +143,8 @@ def render(report):
     if not available:
         page.append("<p>没有有效样本，无法计算。</p>")
     for key, value in available:
-        page.append(f'<p>{esc(METRIC_NAMES.get(key, key))}　{value["median"]:.5g} {value["unit"]}　共 {value["n"]} 轮</p>')
+        label = f'{esc(METRIC_NAMES.get(key, key))}　{value["median"]:.5g} {value["unit"]}　共 {value["n"]} 轮'
+        page.append(f'<details><summary>{label}</summary>' + _sample_links(data, "", value["samples"]) + "</details>")
     page.append("</section><details><summary>性能样本与失败轮次</summary>" + raw(data["performance"]) + raw(data["failed_rounds"]) + "</details>")
     if remaining:
         page.append("<details><summary>分享内容预览</summary>" + raw(report) + "</details>")
@@ -121,6 +154,8 @@ def render(report):
 
 
 METRIC_NAMES = {
+    "main_wakeup_median_ms": "主线程唤醒至运行中位数", "main_wakeup_max_ms": "主线程唤醒至运行最长时间",
+    "dropped_surface_frames": "系统标记丢弃的 SurfaceFrame 数",
     "cold_start_ms": "冷启动耗时", "warm_start_ms": "温启动耗时", "hot_start_ms": "热启动耗时",
     "main_wait_ms": "主线程等待", "rendered_frames": "绘制帧数", "janky_frames": "卡顿帧数",
     "jank_pct": "卡顿帧占比", "rss_mib": "常驻内存", "pss_mib": "按比例分摊内存",
@@ -135,22 +170,26 @@ def _embedded(doc, prefix):
     return content.replace('href="#', f'href="#{prefix}-').replace(' id="', f' id="{prefix}-')
 
 
-def _sample_links(data, prefix, samples):
+def _sample_links(data, prefix, samples, timing=False):
     by_ref = {}
-    for row in [r for t in data["tracks"] for r in t["rows"]][:2000]:
+    target = prefix + "-" if prefix else ""
+    for position, row in enumerate(r for t in data["tracks"] for r in t["rows"]):
         ref = str(row["ref"])
-        by_ref[ref] = None if ref in by_ref else row["index"]
+        by_ref[ref] = None if ref in by_ref or position >= 2000 else row["index"]
     result = []
     for sample in samples:
         refs = sample["ref"] if isinstance(sample["ref"], list) else [sample["ref"]]
         links = []
-        for ref in refs:
+        for ref in refs[:32]:
             idx = by_ref.get(str(ref))
             if ref is not None and idx is not None:
-                links.append(f'<a href="#{prefix}-r{idx}">{esc(ref)}</a>')
+                links.append(f'<a href="#{target}r{idx}">{esc(ref)}</a>')
             elif ref is not None:
                 links.append(esc(ref))
-        result.append(f'<li>第 {sample["round"] + 1} 轮　{esc(sample["value"])}　{" · ".join(links)}</li>')
+        if len(refs) > 32:
+            links.append(f"另有 {len(refs)-32} 条记录，见 JSON")
+        label = "唤醒 → 运行" if timing else f'第 {sample["round"] + 1} 轮　{esc(sample["value"])}'
+        result.append(f'<li>{label}　{" · ".join(links)}</li>')
     return "<ul>" + "".join(result) + "</ul>"
 
 
@@ -306,8 +345,10 @@ def main(args):
     parser.add_argument("--compare-apk", type=Path)
     parser.add_argument("--aapt2", type=Path)
     parser.add_argument("--event-log", type=Path)
-    parser.add_argument("--trace", type=Path)
-    parser.add_argument("--pid", type=int)
+    parser.add_argument("--trace", type=Path, action="append", default=[])
+    parser.add_argument("--pid", type=int, action="append", default=[])
+    parser.add_argument("--compare-trace", type=Path, action="append", default=[])
+    parser.add_argument("--compare-pid", type=int, action="append", default=[])
     parser.add_argument("--html", action="store_true")
     parser.add_argument("--out", required=True, type=Path)
     opts = parser.parse_args(args)
@@ -317,22 +358,25 @@ def main(args):
         parser.error("--compare-apk requires --compare")
     if (opts.apk or opts.compare_apk) and not opts.aapt2:
         parser.error("APK metadata needs a trusted --aapt2 executable")
-    if bool(opts.trace) != bool(opts.pid):
-        parser.error("--trace and --pid are used together")
+    if len(opts.trace) != len(opts.pid) or len(opts.trace) > 30:
+        parser.error("provide up to 30 matching --trace and --pid pairs")
+    if len(opts.compare_trace) != len(opts.compare_pid) or len(opts.compare_trace) > 30 or (opts.compare_trace and not opts.compare):
+        parser.error("--compare-trace requires --compare and --compare-pid")
     doc = load_report(opts.report)
-    if opts.trace:
-        from .imports import import_trace
+
+    def add_trace(target, path, pid):
+        from .imports import attach_trace
         try:
-            events, gaps = import_trace(opts.trace, opts.pid)
+            attach_trace(target, path, pid)
         except ImportError:
             parser.error("Perfetto import needs the optional perfetto and protobuf packages")
-        doc["events"].extend(events)
-        doc["gaps"].extend(gaps)
-        doc["complete"] = None
+
     if opts.apk or opts.compare_apk:
         from .imports import add_apk
         if opts.apk:
             add_apk(doc, opts.apk, opts.aapt2)
+    for path, pid in zip(opts.trace, opts.pid):
+        add_trace(doc, path, pid)
     if opts.event_log:
         from .imports import incident_summary
         doc["incidents"] = incident_summary(opts.event_log, doc["session"].get("package"))
@@ -340,6 +384,8 @@ def main(args):
         other = load_report(opts.compare)
         if opts.compare_apk:
             add_apk(other, opts.compare_apk, opts.aapt2)
+        for path, pid in zip(opts.compare_trace, opts.compare_pid):
+            add_trace(other, path, pid)
         result = render_comparison(doc, other) if opts.html else compare(doc, other)
     elif opts.include:
         result = dashboard([doc] + [load_report(p) for p in opts.include])

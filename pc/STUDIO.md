@@ -83,7 +83,7 @@ python $studio report.json --trace sample.perfetto-trace --pid 1234 --event-log 
 
 - --include 可重复，单页上限 32 个会话。先按更新时间、缺失时按创建时间排序。打包样页见 dist/studio-offline/sessions.html。
 - $sdkAapt2 指向可信的 Android SDK Build Tools 中的 aapt2 可执行文件。比较 APK 包名和可用版本信息后，读取 Manifest、权限、资源及打包的原生库和版本标记。资源与依赖按文件散列比较，无法还原完整 Gradle 依赖树。不要从输入报告加载可执行文件。
-- --trace 限制 64 MiB 和 5 万条事件。只导入指定 PID 下支持的 TrackEvent、进程 RSS 和部分 ftrace 标记。以最近的 ClockSnapshot 计算 boot_ns，保留原始时间与偏移波动，不将波动当作误差上界。无锚点时不推断跨时钟关系。PID 复用仍应人工核对。压缩包、部分字符串表与不支持的事件不能完整解码。峰值仅指已观察样本。
+- --trace 限制 64 MiB 和 5 万条事件。只导入指定 PID 下支持的 TrackEvent、进程 RSS 和部分 ftrace 标记。以最近的 ClockSnapshot 计算 boot_ns，保留原始时间与偏移波动，不将波动当作误差上界。无锚点时不推断跨时钟关系。PID 复用仍应人工核对。支持一层 DEFLATE 与同一序列内的事件名称表。嵌套压缩、Zstandard 和未支持的事件仍有缺口。峰值仅指已观察样本。
 - --event-log 最多读取 4 MiB 的本地 Android events 文本，仅保留与包名及其子进程匹配的 am_crash、am_anr 类型、行号、PID 和汇总数。最多展示 100 条。缺少标记不能证明未发生异常。原始日志、堆栈和异常消息不会随摘要输出。
 
 ## 任务核实和资源限制
@@ -151,3 +151,42 @@ MCP 的 action 可取 list、enqueue、pause、resume、cancel、report 和 inde
 ```powershell
 python scripts/studio_baseline.py --duration 60 --interval 0.5
 ```
+
+## Perfetto 帧和主线程调度
+
+打包目录中的 scheduling.html 展示合成示例，点击耗时记录可回到对应的唤醒和切入事件。示例由 scripts/studio_trace_fixture.py 生成。进入项目根目录后，使用以下方式比较两个自有应用版本的本地报告。
+
+```powershell
+$studio = "dist/studio-offline/reconbridge-studio.pyz"
+python $studio old.json --trace old.trace --pid 1234 --compare new.json --compare-trace new.trace --compare-pid 4567 --html --out trace-diff.html
+```
+
+每一侧可按相同顺序重复提供轨迹和 PID，最多 30 对。单文件最多 64 MiB、50 万个包和 5 万条保留事件，DEFLATE 块展开总量最多 64 MiB。每侧合并轨迹时累计最多 10 万条事件。重复的轨迹编号会被拒绝。若进程表包含可用包名，将与会话做交叉核对；无进程表时仍需自行确认 PID。每份包含帧或调度记录的轨迹贡献一轮独立指标。跨版本差值沿用同环境和双方各 3 个有效样本的阈值。比较帧数前请确保采集窗口和用例长度相同。
+
+- dropped_surface_frames 仅统计目标 PID 的 ActualSurfaceFrameStart 中标为 PRESENT_DROPPED 的帧。同一应用可有多个 Surface，不能据此推算屏幕丢帧数。没有相关记录、呈现状态未知、cookie 重复或采集丢包时不计算总数。
+- main_wakeup_median_ms 和 main_wakeup_max_ms 表示主线程 sched_waking 到下一次 sched_switch 切入的时间。支持普通 ftrace 和 CompactSched。匹配不完整、时钟不兼容或存在调度丢包时不计算。这个间隔不能证明锁竞争、I/O 等待或具体业务原因。
+- 每个设备和轨迹独立排序。默认 ftrace 时钟使用开机时间。其他受支持时钟使用最近的快照或对应的 ftrace 时钟锚点估算，保留原始时间、锚点距离和偏移波动。未对齐记录只出现在原始分轨。
+
+协议依据见 [Android FrameTimeline](https://android.googlesource.com/platform/external/perfetto/%2B/master/protos/perfetto/trace/android/frame_timeline_event.proto)、[TracePacket](https://android.googlesource.com/platform/external/perfetto/+/master/protos/perfetto/trace/trace_packet.proto) 和 [FtraceEventBundle](https://github.com/google/perfetto/blob/main/protos/perfetto/trace/ftrace/ftrace_event_bundle.proto)。
+
+## Python 离线 SDK 预览版
+
+使用 Python 3.10 及以上版本，基础功能不依赖 MCP 或 ADB。打包需要 pip 和 setuptools 77 以上版本。脚本只在临时目录离线构建并测试安装，不发布到外部仓库。
+
+```powershell
+python scripts/package_sdk.py
+python -m pip install --no-index dist/review-sdk/reconbridge_sdk-0.1.0-py3-none-any.whl
+```
+
+```python
+import reconbridge_sdk as sdk
+
+before = sdk.load("pc/samples/studio/complete.json")
+after = sdk.load("pc/samples/studio/gap.json")
+print(sdk.compare(before, after)["median_delta"])
+print(sdk.capabilities())
+with open("sdk-diff.html", "x", encoding="utf-8") as page:
+    page.write(sdk.render_comparison(before, after))
+```
+
+sdk.with_trace(report, path, pid) 返回包含轨迹的新副本。原始轨迹解析需要可选的 trace 依赖，版本见 pc/requirements-studio.txt。sdk.analyze、sdk.migrate、sdk.dashboard、sdk.render 与 Studio 共用实现。sdk.ReviewPlugins 支持声明输入字段的本地回调。安装后也可以用 python -m reconbridge_sdk 运行相同的离线命令行。版本号 0.1.0 仅指这套 Python 预览接口。

@@ -1,0 +1,328 @@
+{
+  "session": {
+    "package": "org.example.demo",
+    "device_id": "synthetic-A",
+    "session_id": "trace-example",
+    "model": "Synthetic",
+    "version": "1",
+    "case_id": "synthetic-scheduler"
+  },
+  "schema_version": 2,
+  "artifacts": [],
+  "events": [
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 20000000,
+      "clock": "perfetto_323768dbc2fb99b9_6_ns",
+      "event_id": "323768dbc2fb99b9-0",
+      "kind": "surface_frame",
+      "trace_type": "surface",
+      "cookie": 1,
+      "token": 1,
+      "present_type": 1,
+      "boot_ns": 20000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 20000000,
+      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
+      "event_id": "323768dbc2fb99b9-1",
+      "kind": "waking",
+      "tid": 41,
+      "cpu": 0,
+      "trace_type": "scheduler",
+      "comparable": true,
+      "boot_ns": 20000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 22000000,
+      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
+      "event_id": "323768dbc2fb99b9-2",
+      "kind": "switch_in",
+      "tid": 41,
+      "cpu": 1,
+      "trace_type": "scheduler",
+      "comparable": true,
+      "boot_ns": 22000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 40000000,
+      "clock": "perfetto_323768dbc2fb99b9_6_ns",
+      "event_id": "323768dbc2fb99b9-3",
+      "kind": "surface_frame",
+      "trace_type": "surface",
+      "cookie": 2,
+      "token": 2,
+      "present_type": 1,
+      "boot_ns": 40000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 40000000,
+      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
+      "event_id": "323768dbc2fb99b9-4",
+      "kind": "waking",
+      "tid": 41,
+      "cpu": 0,
+      "trace_type": "scheduler",
+      "comparable": true,
+      "boot_ns": 40000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 45000000,
+      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
+      "event_id": "323768dbc2fb99b9-5",
+      "kind": "switch_in",
+      "tid": 41,
+      "cpu": 1,
+      "trace_type": "scheduler",
+      "comparable": true,
+      "boot_ns": 45000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 60000000,
+      "clock": "perfetto_323768dbc2fb99b9_6_ns",
+      "event_id": "323768dbc2fb99b9-6",
+      "kind": "surface_frame",
+      "trace_type": "surface",
+      "cookie": 3,
+      "token": 3,
+      "present_type": 4,
+      "boot_ns": 60000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 60000000,
+      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
+      "event_id": "323768dbc2fb99b9-7",
+      "kind": "waking",
+      "tid": 41,
+      "cpu": 0,
+      "trace_type": "scheduler",
+      "comparable": true,
+      "boot_ns": 60000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 72000000,
+      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
+      "event_id": "323768dbc2fb99b9-8",
+      "kind": "switch_in",
+      "tid": 41,
+      "cpu": 1,
+      "trace_type": "scheduler",
+      "comparable": true,
+      "boot_ns": 72000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 80000000,
+      "clock": "perfetto_323768dbc2fb99b9_6_ns",
+      "event_id": "323768dbc2fb99b9-9",
+      "kind": "surface_frame",
+      "trace_type": "surface",
+      "cookie": 4,
+      "token": 4,
+      "present_type": 1,
+      "boot_ns": 80000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 80000000,
+      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
+      "event_id": "323768dbc2fb99b9-10",
+      "kind": "waking",
+      "tid": 41,
+      "cpu": 0,
+      "trace_type": "scheduler",
+      "comparable": true,
+      "boot_ns": 80000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 83000000,
+      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
+      "event_id": "323768dbc2fb99b9-11",
+      "kind": "switch_in",
+      "tid": 41,
+      "cpu": 1,
+      "trace_type": "scheduler",
+      "comparable": true,
+      "boot_ns": 83000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 100000000,
+      "clock": "perfetto_323768dbc2fb99b9_6_ns",
+      "event_id": "323768dbc2fb99b9-12",
+      "kind": "surface_frame",
+      "trace_type": "surface",
+      "cookie": 5,
+      "token": 5,
+      "present_type": 1,
+      "boot_ns": 100000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 100000000,
+      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
+      "event_id": "323768dbc2fb99b9-13",
+      "kind": "waking",
+      "tid": 41,
+      "cpu": 0,
+      "trace_type": "scheduler",
+      "comparable": true,
+      "boot_ns": 100000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "323768dbc2fb99b9",
+      "timestamp": 101000000,
+      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
+      "event_id": "323768dbc2fb99b9-14",
+      "kind": "switch_in",
+      "tid": 41,
+      "cpu": 1,
+      "trace_type": "scheduler",
+      "comparable": true,
+      "boot_ns": 101000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    }
+  ],
+  "omissions": [],
+  "gaps": [],
+  "conclusions": [],
+  "runs": [
+    {
+      "ok": true,
+      "trace_summary": {
+        "surface_count": 5,
+        "observed_drop_refs": [
+          "323768dbc2fb99b9-6"
+        ],
+        "frame_issues": [],
+        "scheduler_issues": [],
+        "paired_wakeups": 5,
+        "unpaired_wakeups": 0,
+        "longest_wakeups": [
+          {
+            "ms": 12.0,
+            "refs": [
+              "323768dbc2fb99b9-7",
+              "323768dbc2fb99b9-8"
+            ]
+          },
+          {
+            "ms": 5.0,
+            "refs": [
+              "323768dbc2fb99b9-4",
+              "323768dbc2fb99b9-5"
+            ]
+          },
+          {
+            "ms": 3.0,
+            "refs": [
+              "323768dbc2fb99b9-10",
+              "323768dbc2fb99b9-11"
+            ]
+          },
+          {
+            "ms": 2.0,
+            "refs": [
+              "323768dbc2fb99b9-1",
+              "323768dbc2fb99b9-2"
+            ]
+          },
+          {
+            "ms": 1.0,
+            "refs": [
+              "323768dbc2fb99b9-13",
+              "323768dbc2fb99b9-14"
+            ]
+          }
+        ]
+      },
+      "refs": {
+        "dropped_surface_frames": [
+          "323768dbc2fb99b9-6"
+        ],
+        "main_wakeup_median_ms": [
+          "323768dbc2fb99b9-10",
+          "323768dbc2fb99b9-11"
+        ],
+        "main_wakeup_max_ms": [
+          "323768dbc2fb99b9-7",
+          "323768dbc2fb99b9-8"
+        ]
+      },
+      "dropped_surface_frames": 1,
+      "main_wakeup_median_ms": 3.0,
+      "main_wakeup_max_ms": 12.0,
+      "trace_id": "323768dbc2fb99b9",
+      "pid": 41
+    }
+  ],
+  "complete": null
+}

@@ -2,11 +2,10 @@
 import hashlib
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
-import zipapp
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -18,21 +17,32 @@ def build(output):
         work = Path(scratch)
         package = work / "src/reconbridge_mcp"
         package.mkdir(parents=True)
-        for name in ("__init__", "review", "journal", "studio", "imports"):
-            shutil.copyfile(ROOT / "pc/reconbridge_mcp" / (name + ".py"), package / (name + ".py"))
+        for name in ("__init__", "review", "journal", "studio", "imports", "trace_metrics"):
+            source = (ROOT / "pc/reconbridge_mcp" / (name + ".py")).read_text(encoding="utf-8-sig")
+            (package / (name + ".py")).write_bytes(source.encode("utf-8"))
         (package.parent / "__main__.py").write_text(
             "from reconbridge_mcp.studio import main\nimport sys\nmain(sys.argv[1:])\n", encoding="utf-8")
         candidate = work / archive.name
-        zipapp.create_archive(package.parent, candidate, compressed=True)
+        with zipfile.ZipFile(candidate, "w") as archive_file:
+            for path in sorted(package.parent.rglob("*.py")):
+                entry = zipfile.ZipInfo(path.relative_to(package.parent).as_posix())
+                entry.create_system = 3
+                entry.external_attr = 0o100644 << 16
+                archive_file.writestr(entry, path.read_text(encoding="utf-8").encode("utf-8"),
+                                      compress_type=zipfile.ZIP_DEFLATED)
         samples = ROOT / "pc/samples/studio"
         page = work / "sample.html"
         dashboard = work / "sessions.html"
+        scheduling = work / "scheduling.html"
         comparison = work / "comparison.json"
         visual = work / "comparison.html"
         def run(*args):
             subprocess.run([sys.executable, "-I", str(candidate), *args], check=True,
                            cwd=work, timeout=30)
         run(samples / "complete.json", "--include", samples / "gap.json", "--html", "--out", dashboard)
+        run(samples / "scheduling.json", "--html", "--out", scheduling)
+        if "12 ms" not in scheduling.read_text("utf-8"):
+            raise RuntimeError("missing scheduler intervals")
         run(samples / "gap.json", "--html", "--out", page)
         run(samples / "complete.json", "--compare", samples / "gap.json", "--out", comparison)
         run(samples / "complete.json", "--compare", samples / "gap.json", "--html", "--out", visual)
@@ -42,14 +52,15 @@ def build(output):
             raise RuntimeError("missing attachment not reported")
         if json.loads(comparison.read_bytes())["median_delta"] != {"cold_start_ms": 10}:
             raise RuntimeError("unexpected comparison")
-        files = [candidate, page, dashboard, comparison, visual, samples / "gap.json", samples / "complete.json"]
+        files = [candidate, page, dashboard, comparison, visual, scheduling, samples / "scheduling.json", samples / "gap.json", samples / "complete.json"]
         manifest = {"schema_version": 2, "python": sys.version.split()[0], "device_tests": "deferred",
                     "files": {}}
         for file in files:
             dest = output / file.name
-            shutil.copyfile(file, dest)
+            content = file.read_bytes() if file == candidate else file.read_text(encoding="utf-8-sig").encode("utf-8")
+            dest.write_bytes(content)
             digest = hashlib.sha256(dest.read_bytes()).hexdigest()
-            if digest != hashlib.sha256(file.read_bytes()).hexdigest():
+            if digest != hashlib.sha256(content).hexdigest():
                 raise RuntimeError("copy integrity failure")
             manifest["files"][file.name] = digest
         (output / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")

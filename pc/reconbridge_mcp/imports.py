@@ -5,6 +5,7 @@ import hashlib
 import re
 import subprocess
 import zipfile
+import zlib
 from pathlib import Path
 
 MAX_TRACE = 64 * 1024 * 1024
@@ -72,9 +73,39 @@ def add_apk(doc, path, aapt2):
     doc["apk"] = info
 
 
-def import_trace(path, pid, limit=50000):
+def _trace_packets(trace, issues):
+    """Expand one level only. Share a single output limit across compressed bundles."""
+    from google.protobuf.message import DecodeError
+
+    remaining = MAX_TRACE
+    for packet in trace.packet:
+        if not packet.HasField("compressed_packets"):
+            if packet.HasField("zstd_compressed_packets"):
+                issues["compressed packets not decoded"] += 1
+            yield packet
+            continue
+        try:
+            decoder = zlib.decompressobj()
+            raw = decoder.decompress(packet.compressed_packets, remaining + 1)
+            remaining -= len(raw)
+            if remaining < 0:
+                raise ValueError("expanded trace exceeds 64 MiB")
+            if not decoder.eof or decoder.unused_data:
+                issues["compressed packets not decoded"] += 1
+                continue
+            for child in type(trace).FromString(raw).packet:
+                if child.HasField("compressed_packets") or child.HasField("zstd_compressed_packets"):
+                    issues["compressed packets not decoded"] += 1
+                else:
+                    yield child
+        except (zlib.error, DecodeError):
+            issues["compressed packets not decoded"] += 1
+
+
+def import_trace(path, pid, limit=50000, *, package=None):
     """Decode supported Perfetto protobuf packets. Never start an external processor."""
     from perfetto.protos.perfetto.trace.perfetto_trace_pb2 import Trace
+    from .trace_metrics import read_frame, read_schedule
 
     if not isinstance(pid, int) or pid <= 0 or not 1 <= limit <= 50000:
         raise ValueError("explicit positive pid and bounded event budget required")
@@ -82,17 +113,44 @@ def import_trace(path, pid, limit=50000):
         payload = f.read(MAX_TRACE + 1)
     if len(payload) > MAX_TRACE:
         raise ValueError("trace exceeds 64 MiB")
-    packets = Trace.FromString(payload).packet
+    events, issues = [], Counter()
+    packets = []
+    for packet in _trace_packets(Trace.FromString(payload), issues):
+        if len(packets) >= 500000:
+            raise ValueError("trace exceeds 500000 packets")
+        packets.append(packet)
     prefix = hashlib.sha256(payload).hexdigest()[:16]
     anchors, descriptors, defaults = defaultdict(list), {}, {}
-    events, issues = [], Counter()
+    interned = defaultdict(dict)
+    lifetimes, machines = set(), set()
     for p in packets:
+        machines.add(p.machine_id)
+        if p.HasField("process_tree"):
+            for proc in p.process_tree.processes:
+                if proc.pid != pid:
+                    continue
+                if proc.HasField("process_start_from_boot"):
+                    lifetimes.add(proc.process_start_from_boot)
+                if package and proc.cmdline and not proc.cmdline_is_comm:
+                    if proc.cmdline[0].split(":", 1)[0] != package:
+                        raise ValueError("trace PID does not match report package")
+        if p.HasField("ftrace_events"):
+            bundle = p.ftrace_events
+            if (bundle.ftrace_clock in (2, 4) and bundle.HasField("boot_timestamp")
+                    and bundle.HasField("ftrace_timestamp")):
+                anchors[f"ftrace_{bundle.ftrace_clock}"].append((
+                    bundle.ftrace_timestamp, bundle.boot_timestamp - bundle.ftrace_timestamp))
         if p.HasField("clock_snapshot"):
             clocks = {c.clock_id: c.timestamp * (c.unit_multiplier_ns or 1)
                       for c in p.clock_snapshot.clocks if not c.is_incremental and c.clock_id < 64}
             if 6 in clocks:
                 for clock, stamp in clocks.items():
                     anchors[clock].append((stamp, clocks[6] - stamp))
+
+    if len(machines) > 1:
+        raise ValueError("select a single-machine trace before importing")
+    if len(lifetimes) > 1:
+        issues["multiple process lifetimes"] += 1
 
     spreads = {}
     for clock, points in anchors.items():
@@ -103,36 +161,40 @@ def import_trace(path, pid, limit=50000):
         if len(events) >= limit:
             issues["event budget"] += 1
             return
-        event = dict(source="Perfetto", pid=pid, timestamp=ts, clock=f"perfetto_{prefix}_{clock}_ns",
+        event = dict(source="Perfetto", pid=pid, trace_id=prefix, timestamp=ts, clock=f"perfetto_{prefix}_{clock}_ns",
                      event_id=f"{prefix}-{len(events)}", kind=kind, **fields)
-        if clock == 6:
-            event.update(boot_ns=ts, alignment_error_ms=0)
+        if clock in (6, "ftrace_0"):
+            event.update(boot_ns=ts, alignment_error_ms=0, alignment_method="boot clock")
         elif anchors.get(clock):
             points = anchors[clock]
             index = bisect_left(points, (ts,))
-            _, offset = min(points[max(0, index - 1):index + 1], key=lambda pair: abs(pair[0] - ts))
+            anchor, offset = min(points[max(0, index - 1):index + 1], key=lambda pair: abs(pair[0] - ts))
             event["boot_ns"] = ts + offset
-            event["alignment_method"] = "nearest snapshot"
+            event["alignment_method"] = "nearest snapshot" if isinstance(clock, int) else "ftrace clock pair"
+            event["anchor_distance_ns"] = abs(anchor - ts)
             event["offset_spread_ns"] = spreads[clock]
         events.append(event)
 
     for p in packets:
         sequence = p.trusted_packet_sequence_id
-        if p.sequence_flags & 1 or p.previous_packet_dropped:
+        if p.sequence_flags & 1 or p.previous_packet_dropped or p.incremental_state_cleared:
             defaults.pop(sequence, None)
+            interned.pop(sequence, None)
+        for item in p.interned_data.event_names:
+            if item.iid and item.name:
+                interned[sequence][item.iid] = item.name
         if p.HasField("trace_packet_defaults"):
             defaults[sequence] = p.trace_packet_defaults
         default = defaults.get(sequence)
         clock = p.timestamp_clock_id or (default.timestamp_clock_id if default else None) or 6
         if clock >= 64:
             clock = f"sequence_{sequence}_{clock}"
+        read_frame(p, pid, clock, emit, issues)
         if p.HasField("track_descriptor"):
             track = p.track_descriptor
             descriptors[track.uuid] = track
         if p.previous_packet_dropped:
             issues["producer reported packet loss"] += 1
-        if p.HasField("compressed_packets"):
-            issues["compressed packets not decoded"] += 1
         if p.HasField("track_event"):
             t = p.track_event
             uuid = t.track_uuid or (default.track_event_defaults.track_uuid if default else None)
@@ -142,9 +204,10 @@ def import_trace(path, pid, limit=50000):
                 continue
             if (desc.thread.pid or desc.process.pid) != pid:
                 continue
-            if t.name_iid and not t.name:
+            name = t.name or interned[sequence].get(t.name_iid)
+            if t.name_iid and not name:
                 issues["interned event name unavailable"] += 1
-            emit(p.timestamp, clock, t.name or f"track_event_{t.type}",
+            emit(p.timestamp, clock, name or f"track_event_{t.type}",
                  tid=desc.thread.tid or None, track_uuid=uuid, event_type=t.type)
         elif p.HasField("process_stats"):
             for proc in p.process_stats.processes:
@@ -154,6 +217,9 @@ def import_trace(path, pid, limit=50000):
             bundle = p.ftrace_events
             if bundle.lost_events:
                 issues["ftrace event loss"] += 1
+            if bundle.error or bundle.broken_abi_trace_page:
+                issues["ftrace data errors"] += 1
+            read_schedule(bundle, pid, emit, issues)
             for row in bundle.event:
                 if not row.HasField("print") or not row.HasField("timestamp"):
                     continue
@@ -164,6 +230,31 @@ def import_trace(path, pid, limit=50000):
     if not events:
         issues["no supported records for requested pid"] += 1
     return events, [{"reason": key, "count": n, "source": "Perfetto"} for key, n in issues.items()]
+
+
+def attach_trace(doc, path, pid):
+    from .trace_metrics import summarize
+
+    available = 100000 - len(doc["events"])
+    if available <= 0:
+        raise ValueError("combined trace budget exceeded")
+    events, gaps = import_trace(path, pid, limit=min(50000, available), package=doc["session"].get("package"))
+    existing = {str(e["event_id"]) for e in doc["events"] if "event_id" in e}
+    if any(e["event_id"] in existing for e in events):
+        raise ValueError("trace already attached or duplicate event ID")
+    result = summarize(events, gaps)
+    if result is not None:
+        result["trace_id"] = events[0]["event_id"].split("-")[0]
+        result["pid"] = pid
+        doc.setdefault("runs", []).append(result)
+        for key in ("frame_issues", "scheduler_issues"):
+            for reason in result["trace_summary"][key]:
+                if not any(g["reason"] == reason for g in gaps):
+                    gaps.append({"source": "Perfetto", "reason": reason})
+    doc["events"].extend(events)
+    doc["gaps"].extend(gaps)
+    if doc.get("complete") is not False:
+        doc["complete"] = None
 
 
 def incident_summary(path, package):

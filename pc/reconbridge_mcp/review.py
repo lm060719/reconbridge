@@ -11,6 +11,7 @@ METRICS = {
     "cold_start_ms": "ms", "warm_start_ms": "ms", "hot_start_ms": "ms",
     "main_wait_ms": "ms", "dropped_frames": "frames", "anr": "count",
     "java_mb": "MiB", "native_mb": "MiB", "peak_memory_mb": "MiB",
+    "dropped_surface_frames": "frames", "main_wakeup_median_ms": "ms", "main_wakeup_max_ms": "ms",
     "rendered_frames": "frames", "janky_frames": "frames", "jank_pct": "%",
     "pss_mib": "MiB", "rss_mib": "MiB",
     "gc_ms": "ms", "cpu_pct": "%", "threads": "count", "fds": "count",
@@ -103,6 +104,23 @@ def timeline(doc):
         if key[0] != "unknown":
             rows.sort(key=lambda e: e["timestamp"] if number(e["timestamp"]) else math.inf)
         result.append({"track": list(key), "rows": rows})
+    return result
+
+
+def aligned_timelines(tracks):
+    """A boot clock is local to a single trace and device. Keep unsynced rows in their raw tracks."""
+    groups = defaultdict(list)
+    for track in tracks:
+        for row in track["rows"]:
+            if row.get("source") != "Perfetto" or not row.get("trace_id") or not number(row.get("boot_ns")):
+                continue
+            key = (track["track"][1], row["trace_id"])
+            groups[key].append((row["boot_ns"], row["index"]))
+    result = []
+    for (device, trace_id), points in groups.items():
+        points.sort()
+        result.append({"device_id": device, "trace_id": trace_id, "origin_boot_ns": points[0][0],
+                       "ordered_indices": [i for _, i in points]})
     return result
 
 
@@ -218,7 +236,9 @@ def review(report):
         resources["duration_ms"] = d.get("recorded_duration_ms")
     rss = [{"event_id": e.get("event_id"), "timestamp": e.get("timestamp"), "rss_mib": e["rss_mib"]}
            for e in d["events"] if e.get("source") in ("Perfetto", "Android") and number(e.get("rss_mib"))]
-    return {"schema_version": SCHEMA, "session": d["session"], "tracks": timeline(d),
+    tracks = timeline(d)
+    return {"schema_version": SCHEMA, "session": d["session"], "tracks": tracks,
+            "aligned_timelines": aligned_timelines(tracks),
             "sampled_peak_rss": max(rss, key=lambda point: point["rss_mib"], default=None),
             "apk": d.get("apk"), "incidents": d.get("incidents"),
             "resources": resources,
@@ -238,11 +258,19 @@ def plugin_compatibility(manifest, available):
 
 class ReviewPlugins:
     """Explicit local registration only. Reports cannot load Python code."""
+    available = frozenset({"tracks", "aligned_timelines", "performance", "gaps", "resources", "runs", "integrity"})
+
     def __init__(self):
         self.readers = {}
 
     def register(self, manifest, reader):
-        status = plugin_compatibility(manifest, {"tracks", "performance", "gaps", "resources"})
+        if (not isinstance(manifest, dict) or not isinstance(manifest.get("name"), str)
+                or not manifest["name"].strip()
+                or any(type(manifest.get(k)) is not int for k in ("min_schema", "max_schema"))
+                or not isinstance(manifest.get("requires"), list)
+                or not all(isinstance(k, str) for k in manifest["requires"])):
+            raise ValueError("invalid plugin manifest")
+        status = plugin_compatibility(manifest, self.available)
         if status != "ready" or not callable(reader) or manifest["name"] in self.readers:
             raise ValueError("incompatible or duplicate reader")
         self.readers[manifest["name"]] = (tuple(manifest["requires"]), reader)

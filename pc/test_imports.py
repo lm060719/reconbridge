@@ -40,7 +40,7 @@ def test_trace_clock_loss_budget_and_rss(tmp_path):
     events, gaps = imports.import_trace(path, 41)
     assert len(events) == 3 and events[0]["boot_ns"] == 250
     assert "secret" not in json.dumps(events)
-    assert "boot_ns" not in events[2]
+    assert events[2]["boot_ns"] == 310 and events[2]["alignment_method"] == "boot clock"
     assert gaps[0]["reason"] == "producer reported packet loss"
     assert imports.import_trace(path, 41, 1)[1][-1]["count"] == 2
     assert not imports.import_trace(path, 888)[0]
