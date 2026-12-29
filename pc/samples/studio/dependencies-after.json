@@ -1,0 +1,46 @@
+{
+  "configuration": "releaseRuntimeClasspath",
+  "edges": [
+    {
+      "constraint": false,
+      "parent": "@root",
+      "requested": "example:extra:1",
+      "target": "example:extra:1"
+    },
+    {
+      "constraint": false,
+      "parent": "@root",
+      "requested": "example:feature:1",
+      "target": "example:feature:1"
+    },
+    {
+      "constraint": false,
+      "parent": "example:extra:1",
+      "requested": "example:base:2",
+      "target": "example:base:2"
+    },
+    {
+      "constraint": false,
+      "parent": "example:feature:1",
+      "requested": "example:base:1",
+      "target": "example:base:2"
+    }
+  ],
+  "issues": [],
+  "module": ":app",
+  "nodes": {
+    "example:base:2": {
+      "name": "example:base",
+      "version": "2"
+    },
+    "example:extra:1": {
+      "name": "example:extra",
+      "version": "1"
+    },
+    "example:feature:1": {
+      "name": "example:feature",
+      "version": "1"
+    }
+  },
+  "schema_version": 1
+}

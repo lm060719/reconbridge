@@ -90,7 +90,7 @@ def summarize(events, gaps):
         return None
     reasons = {g["reason"] for g in gaps}
     common = reasons & {"producer reported packet loss", "compressed packets not decoded",
-                        "event budget", "multiple process lifetimes"}
+                        "Zstandard decoder unavailable", "event budget", "multiple process lifetimes"}
     frames_blocked = common | (reasons & {"incomplete SurfaceFrame identity"})
     wait_blocked = common | (reasons & {"ftrace event loss", "incomplete compact scheduler arrays",
                                         "ftrace data errors"})

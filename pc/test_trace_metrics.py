@@ -216,3 +216,44 @@ def test_ftrace_clock_pairs_and_independent_boot_domains(tmp_path):
     groups = review.review(doc)["aligned_timelines"]
     assert len(groups) == 3 and groups[0]["ordered_indices"] == [1, 2, 0]
     assert "≈4.000 ms" in studio.render(doc)
+
+
+def test_missing_zstd_decoder(tmp_path, monkeypatch):
+    def missing(*args):
+        raise ImportError
+
+    trace = Trace()
+    frame(trace, 1)
+    trace.packet.add(zstd_compressed_packets=b"x")
+    monkeypatch.setattr(imports, "_zstd_frame", missing)
+    doc = analyze(tmp_path, trace)
+    assert doc["gaps"][0]["reason"] == "Zstandard decoder unavailable"
+    assert "dropped_surface_frames" not in doc["runs"][0]
+
+
+def test_zstd_integrity_and_shared_limit(tmp_path, monkeypatch):
+    from collections import Counter
+    import zlib
+    try:
+        from compression import zstd
+    except ImportError:
+        zstd = pytest.importorskip("backports.zstd")
+    inner = Trace()
+    frame(inner, 1)
+    schedule(inner)
+    payload = inner.SerializeToString()
+    compressed = zstd.compress(payload)
+    trace = Trace()
+    trace.packet.add(zstd_compressed_packets=compressed)
+    run = analyze(tmp_path, trace)["runs"][0]
+    assert run["main_wakeup_max_ms"] == 4 and run["dropped_surface_frames"] == 1
+    for bad in (compressed[:-1], compressed + compressed, b"invalid", zstd.compress(trace.SerializeToString())):
+        broken = Trace()
+        frame(broken, 1)
+        broken.packet.add(zstd_compressed_packets=bad)
+        doc = analyze(tmp_path, broken)
+        assert doc["gaps"] and "dropped_surface_frames" not in doc["runs"][0]
+    trace.packet.add(compressed_packets=zlib.compress(payload))
+    monkeypatch.setattr(imports, "MAX_TRACE", len(payload) * 2 - 1)
+    with pytest.raises(ValueError, match="expanded trace"):
+        list(imports._trace_packets(trace, Counter()))

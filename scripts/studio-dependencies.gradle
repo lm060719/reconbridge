@@ -1,0 +1,71 @@
+// Run with -I on a trusted build. Only the selected configuration is resolved.
+import groovy.json.JsonOutput
+import org.gradle.api.artifacts.FileCollectionDependency
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+
+allprojects { sourceProject ->
+    sourceProject.tasks.register("studioReleaseDependencies") { task ->
+        group = "reporting"
+        description = "Write a resolved Release dependency graph for ReconBridge Studio"
+        doLast {
+            def name = sourceProject.findProperty("studioConfiguration") ?: "releaseRuntimeClasspath"
+            if (!(name ==~ /(?:release|[A-Za-z][A-Za-z0-9_]*Release)RuntimeClasspath/)) {
+                throw new GradleException("Select a Release runtime classpath")
+            }
+            def configuration = sourceProject.configurations.getByName(name)
+            def root = configuration.incoming.resolutionResult.rootComponent.get()
+            def pending = new ArrayDeque()
+            def seen = new HashSet()
+            def nodes = new TreeMap()
+            def edges = []
+            def issues = []
+            def nodeId = { id ->
+                if (id == root.id) return "@root"
+                if (id instanceof ModuleComponentIdentifier) {
+                    def key = id.group + ":" + id.module
+                    def ref = key + ":" + id.version
+                    nodes[ref] = [name:key, version:id.version]
+                    return ref
+                }
+                if (id instanceof ProjectComponentIdentifier) {
+                    def ref = "project:" + id.build.buildPath + ":" + id.projectPath
+                    nodes[ref] = [name:ref, version:null]
+                    return ref
+                }
+                return null
+            }
+            configuration.allDependencies.withType(FileCollectionDependency).each {
+                issues << [parent:"@root", reason:"local file dependency"]
+            }
+            pending.add(root)
+            while (!pending.empty) {
+                def component = pending.removeFirst()
+                if (!seen.add(component.id)) continue
+                def parent = nodeId(component.id)
+                component.dependencies.each { dep ->
+                    if (!(dep instanceof ResolvedDependencyResult)) {
+                        issues << [parent:parent, reason:"unresolved", requested:dep.requested.displayName]
+                    } else {
+                        def target = nodeId(dep.selected.id)
+                        if (target == null) {
+                            issues << [parent:parent, reason:"unsupported component"]
+                        } else {
+                            edges << [parent:parent, target:target, requested:dep.requested.displayName,
+                                      constraint:dep.constraint]
+                            pending.add(dep.selected)
+                        }
+                    }
+                }
+            }
+            def graph = [schema_version:1, configuration:name, module:sourceProject.path,
+                         nodes:nodes, edges:edges.unique().sort { JsonOutput.toJson(it) },
+                         issues:issues.unique().sort { JsonOutput.toJson(it) }]
+            def output = sourceProject.layout.buildDirectory.file("reports/studio/" + name + ".json").get().asFile
+            output.parentFile.mkdirs()
+            output.setText(JsonOutput.prettyPrint(JsonOutput.toJson(graph)) + "\n", "UTF-8")
+            println "Studio dependency report " + output
+        }
+    }
+}

@@ -17,7 +17,7 @@ def build(output):
         work = Path(scratch)
         package = work / "src/reconbridge_mcp"
         package.mkdir(parents=True)
-        for name in ("__init__", "review", "journal", "studio", "imports", "trace_metrics"):
+        for name in ("__init__", "review", "journal", "studio", "imports", "trace_metrics", "dependencies"):
             source = (ROOT / "pc/reconbridge_mcp" / (name + ".py")).read_text(encoding="utf-8-sig")
             (package / (name + ".py")).write_bytes(source.encode("utf-8"))
         (package.parent / "__main__.py").write_text(
@@ -52,7 +52,14 @@ def build(output):
             raise RuntimeError("missing attachment not reported")
         if json.loads(comparison.read_bytes())["median_delta"] != {"cold_start_ms": 10}:
             raise RuntimeError("unexpected comparison")
-        files = [candidate, page, dashboard, comparison, visual, scheduling, samples / "scheduling.json", samples / "gap.json", samples / "complete.json"]
+        graphs = [samples / f"dependencies-{side}.json" for side in ("before", "after")]
+        dependency_page = work / "dependency-comparison.html"
+        run(samples / "complete.json", "--dependencies", graphs[0], "--compare", samples / "gap.json",
+            "--compare-dependencies", graphs[1], "--html", "--out", dependency_page)
+        content = dependency_page.read_text("utf-8")
+        if not all(name in content for name in ("example:base", "example:extra")):
+            raise RuntimeError("missing dependency changes")
+        files = [dependency_page, *graphs, candidate, page, dashboard, comparison, visual, scheduling, samples / "scheduling.json", samples / "gap.json", samples / "complete.json"]
         manifest = {"schema_version": 2, "python": sys.version.split()[0], "device_tests": "deferred",
                     "files": {}}
         for file in files:

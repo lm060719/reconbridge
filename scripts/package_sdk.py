@@ -25,7 +25,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 
 [project.optional-dependencies]
-trace = ["perfetto==0.60.0", "protobuf>=6.31.1,<8"]
+trace = ["perfetto==0.60.0", "protobuf>=6.31.1,<8", "backports.zstd>=1,<2; python_version < '3.14'"]
 
 [tool.setuptools]
 packages = ["reconbridge_sdk"]
@@ -44,6 +44,9 @@ a = sdk.load(samples / "complete.json")
 b = sdk.load(samples / "gap.json")
 assert sdk.analyze(sdk.analyze(a)) == sdk.analyze(a)
 assert sdk.compare(a, b)["median_delta"] == {"cold_start_ms": 10}
+left = sdk.with_dependencies(a, samples / "dependencies-before.json")
+right = sdk.with_dependencies(b, samples / "dependencies-after.json")
+assert sdk.compare(left, right)["dependency_changes"]["added"] == ["example:extra"]
 assert "recorded attachment missing" in sdk.render(b)
 plugins = sdk.ReviewPlugins()
 plugins.register({"name":"count", "min_schema":1, "max_schema":2, "requires":["resources"]},
@@ -61,7 +64,7 @@ def build(output):
         root = Path(scratch)
         package = root / "reconbridge_sdk"
         package.mkdir()
-        for name in ("sdk", "studio", "review", "imports", "trace_metrics"):
+        for name in ("sdk", "studio", "review", "imports", "trace_metrics", "dependencies"):
             source = (SOURCE / f"{name}.py").read_text(encoding="utf-8-sig")
             (package / f"{name}.py").write_bytes(source.encode("utf-8"))
         (package / "__init__.py").write_bytes(b"from .sdk import *\n")

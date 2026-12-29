@@ -4,6 +4,8 @@ from copy import deepcopy
 import math
 from statistics import median
 
+from . import dependencies
+
 SCHEMA = 2
 STATES = {"CONFIRMED", "PARTIAL", "INFERRED", "CONFLICTED", "UNKNOWN", "INVALIDATED"}
 ENV = ("device_id", "model", "android", "abi", "component_version", "script", "case_id")
@@ -24,6 +26,8 @@ def migrate(report):
         raise ValueError("unsupported report version")
     doc = deepcopy(report if "session" in report else {"session": report})
     doc["schema_version"] = SCHEMA
+    if doc.get("dependency_graph") is not None:
+        dependencies.validate(doc["dependency_graph"])
     if "tracks" in doc and "events" not in doc:
         # Review JSON stores each original row once, grouped into display tracks.
         rows = [r for track in doc["tracks"] for r in track["rows"]]
@@ -186,7 +190,11 @@ def compare(before, after):
                             "modified": sorted(k for k in left.keys() & right.keys() if left[k] != right[k])}
         elif key == "permissions" and isinstance(left, list) and isinstance(right, list):
             changes[key] = {"added": sorted(set(right) - set(left)), "removed": sorted(set(left) - set(right))}
-    return {"environment_changes_or_missing": differences, "median_delta": delta, "changes": changes,
+    packages = differences.get("package")
+    graph_diff = dependencies.compare_graphs(
+        a.get("dependency_graph"), b.get("dependency_graph"),
+        package_changed=bool(packages and all(packages)))
+    return {"dependency_changes": graph_diff, "environment_changes_or_missing": differences, "median_delta": delta, "changes": changes,
             "static_changes": [k for k in ("bytes", "manifest", "permissions", "resources", "dependencies")
                                if all(k in d.get("apk", {}) for d in (a, b))
                                and a["apk"][k] != b["apk"][k]],
@@ -240,6 +248,7 @@ def review(report):
     return {"schema_version": SCHEMA, "session": d["session"], "tracks": tracks,
             "aligned_timelines": aligned_timelines(tracks),
             "sampled_peak_rss": max(rss, key=lambda point: point["rss_mib"], default=None),
+            "dependency_graph": d.get("dependency_graph"),
             "apk": d.get("apk"), "incidents": d.get("incidents"),
             "resources": resources,
             "pending_cleanup": [entry for row in d["artifacts"] for entry in row.get("pending_cleanup", [])
@@ -258,7 +267,7 @@ def plugin_compatibility(manifest, available):
 
 class ReviewPlugins:
     """Explicit local registration only. Reports cannot load Python code."""
-    available = frozenset({"tracks", "aligned_timelines", "performance", "gaps", "resources", "runs", "integrity"})
+    available = frozenset({"dependency_graph", "tracks", "aligned_timelines", "performance", "gaps", "resources", "runs", "integrity"})
 
     def __init__(self):
         self.readers = {}

@@ -83,7 +83,7 @@ python $studio report.json --trace sample.perfetto-trace --pid 1234 --event-log 
 
 - --include 可重复，单页上限 32 个会话。先按更新时间、缺失时按创建时间排序。打包样页见 dist/studio-offline/sessions.html。
 - $sdkAapt2 指向可信的 Android SDK Build Tools 中的 aapt2 可执行文件。比较 APK 包名和可用版本信息后，读取 Manifest、权限、资源及打包的原生库和版本标记。资源与依赖按文件散列比较，无法还原完整 Gradle 依赖树。不要从输入报告加载可执行文件。
-- --trace 限制 64 MiB 和 5 万条事件。只导入指定 PID 下支持的 TrackEvent、进程 RSS 和部分 ftrace 标记。以最近的 ClockSnapshot 计算 boot_ns，保留原始时间与偏移波动，不将波动当作误差上界。无锚点时不推断跨时钟关系。PID 复用仍应人工核对。支持一层 DEFLATE 与同一序列内的事件名称表。嵌套压缩、Zstandard 和未支持的事件仍有缺口。峰值仅指已观察样本。
+- --trace 限制 64 MiB 和 5 万条事件。只导入指定 PID 下支持的 TrackEvent、进程 RSS 和部分 ftrace 标记。以最近的 ClockSnapshot 计算 boot_ns，保留原始时间与偏移波动，不将波动当作误差上界。无锚点时不推断跨时钟关系。PID 复用仍应人工核对。支持一层 DEFLATE 或单帧 Zstandard，两者共享 64 MiB 展开上限。Python 3.14 以前需安装 backports.zstd。嵌套、截断、多帧拼接或缺少解码器会记录缺口，停用该轨迹的帧和调度汇总。峰值仅指已观察样本。
 - --event-log 最多读取 4 MiB 的本地 Android events 文本，仅保留与包名及其子进程匹配的 am_crash、am_anr 类型、行号、PID 和汇总数。最多展示 100 条。缺少标记不能证明未发生异常。原始日志、堆栈和异常消息不会随摘要输出。
 
 ## 任务核实和资源限制
@@ -175,7 +175,7 @@ python $studio old.json --trace old.trace --pid 1234 --compare new.json --compar
 
 ```powershell
 python scripts/package_sdk.py
-python -m pip install --no-index dist/review-sdk/reconbridge_sdk-0.1.0-py3-none-any.whl
+python -m pip install --no-index dist/review-sdk/reconbridge_sdk-0.2.0-py3-none-any.whl
 ```
 
 ```python
@@ -189,4 +189,26 @@ with open("sdk-diff.html", "x", encoding="utf-8") as page:
     page.write(sdk.render_comparison(before, after))
 ```
 
-sdk.with_trace(report, path, pid) 返回包含轨迹的新副本。原始轨迹解析需要可选的 trace 依赖，版本见 pc/requirements-studio.txt。sdk.analyze、sdk.migrate、sdk.dashboard、sdk.render 与 Studio 共用实现。sdk.ReviewPlugins 支持声明输入字段的本地回调。安装后也可以用 python -m reconbridge_sdk 运行相同的离线命令行。版本号 0.1.0 仅指这套 Python 预览接口。
+sdk.with_trace(report, path, pid) 返回包含轨迹的新副本。原始轨迹解析需要可选的 trace 依赖，版本见 pc/requirements-studio.txt。sdk.analyze、sdk.migrate、sdk.dashboard、sdk.render 与 Studio 共用实现。sdk.ReviewPlugins 支持声明输入字段的本地回调。安装后也可以用 python -m reconbridge_sdk 运行相同的离线命令行。版本号 0.2.0 仅指这套 Python 预览接口。
+
+## 比较两个版本的 Gradle 依赖
+
+在可信项目的两个版本中各运行一次以下命令。Gradle 会执行项目构建脚本，离线模式要求插件和依赖已缓存。请替换初始化脚本路径及模块名。任务仅导出依赖，不打包 APK。
+
+```powershell
+.\gradlew.bat --offline --no-configuration-cache -I C:\ReconBridge\scripts\studio-dependencies.gradle :app:studioReleaseDependencies
+```
+
+默认输出为 app/build/reports/studio/releaseRuntimeClasspath.json。多渠道项目可指定 -PstudioConfiguration=demoReleaseRuntimeClasspath，输出文件名随配置改变。再次运行会覆盖同路径的图，请分别保存两版结果。
+
+在 ReconBridge 根目录用内置样例复现比较，或直接打开 dist/studio-offline/dependency-comparison.html。
+
+```powershell
+$studio = "dist/studio-offline/reconbridge-studio.pyz"
+$s = "pc/samples/studio"
+python $studio "$s/complete.json" --dependencies "$s/dependencies-before.json" --compare "$s/gap.json" --compare-dependencies "$s/dependencies-after.json" --html --out deps.html
+```
+
+省略 --html 可输出 JSON。Python 调用 sdk.with_dependencies(report, path) 返回附带 dependency_graph 的副本。sdk.compare 和 MCP compare_reports 的 dependency_changes 按组件比较解析版本、直接引入状态和上游组件。约束边仅保留在原始图中。任一侧缺图、包含解析问题、模块或配置不一致、双方已知包名不同都会返回 incomplete，暂停增删判断。
+
+图只覆盖 Gradle 解析到的组件关系。所选配置直接声明的本地文件依赖会标记为缺口，子模块内嵌文件、原生库和最终 APK 经裁剪保留的内容需另行核对。单个图文件上限 8 MiB。运行 python scripts/check_studio_gradle.py <gradle可执行文件路径> 可用临时 Maven 仓库离线验证版本冲突和未解析依赖。

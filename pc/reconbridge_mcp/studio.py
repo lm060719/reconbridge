@@ -6,6 +6,7 @@ import hashlib
 import zipfile
 from pathlib import Path
 from .review import review, compare, migrate, METRICS
+from . import dependencies
 
 
 def esc(value):
@@ -31,6 +32,44 @@ summary{cursor:pointer}strong{color:#a03516}article{border-left:3px solid #10877
 h1,section,summary{overflow-wrap:anywhere}section:target{scroll-margin-top:100px}
 :target{outline:2px solid #108779}small{color:#486172}</style><body>
 <small>ReconBridge Studio　/　离线快照</small>'''
+
+
+def _dependency_section(graph):
+    if not graph:
+        return ""
+    items = dependencies.inventory(graph)
+    direct = sum(item["direct"] for item in items.values())
+    parts = [f'<section><b>Gradle 运行时依赖</b><p>{esc(graph["module"])} · {esc(graph["configuration"])}'
+             f'　直接引入 {direct} 项　仅传递引入 {len(items) - direct} 项</p>']
+    if graph["issues"]:
+        parts.append("<strong>解析不完整，以下为已解析的组件。</strong>" + raw(graph["issues"]))
+    parts.append("<details><summary>组件版本和引入来源</summary>")
+    for name, item in list(items.items())[:1000]:
+        parents = ["当前模块" if p == dependencies.ROOT else p for p in item["parents"]]
+        parts.append(f'<p><b>{esc(name)}</b>　{esc(", ".join(item["versions"]) or "项目模块")}<br>'
+                     f'<small>由 {esc("、".join(parents))} 引入</small></p>')
+    if len(items) > 1000:
+        parts.append("<p>仅展示前 1000 项，完整关系见 JSON。</p>")
+    parts.append("</details></section>")
+    return "".join(parts)
+
+
+def _dependency_delta(diff):
+    if not diff:
+        return ""
+    if diff["status"] != "compared":
+        return "<section><strong>依赖图不完整或范围不同，暂停依赖增删判断。</strong>" + raw(diff["reasons"]) + "</section>"
+    parts = [f'<section><b>运行时依赖变化</b><p>新增 {len(diff["added"])} 项　移除 {len(diff["removed"])} 项'
+             f'　版本或来源变化 {len(diff["changed"])} 项</p>']
+    for name, change in list(diff["changed"].items())[:1000]:
+        values = []
+        for side in ("before", "after"):
+            item = change[side]
+            source = "直接" if item["direct"] else "传递"
+            values.append(esc(", ".join(item["versions"]) or "项目模块") + "（" + source + "）")
+        parts.append(f'<p><b>{esc(name)}</b>　{values[0]} → {values[1]}</p>')
+    parts.append("<details><summary>全部变化与引入来源</summary>" + raw(diff) + "</details></section>")
+    return "".join(parts)
 
 
 def render(report):
@@ -137,6 +176,7 @@ def render(report):
     if data["sampled_peak_rss"]:
         page.append("<section>采样 RSS 峰值（MiB）" + raw(data["sampled_peak_rss"]) + "</section>")
     heading(4)
+    page.append(_dependency_section(data.get("dependency_graph")))
     page.append("<ul>" + "".join(links) + "</ul>")
     page.append("<section><b>性能中位数</b>")
     available = [(key, v) for key, v in data["performance"].items() if v["n"]]
@@ -243,6 +283,7 @@ def render_comparison(before, after):
     if not displayed:
         page.append("<section>双方均无可计算的性能样本。</section>")
     page.append('</div><h2 id="static">安装包变化</h2>')
+    page.append(_dependency_delta(diff["dependency_changes"]))
     if not any(r["apk"] for r in reports):
         page.append("<section>未提供安装包数据。</section>")
     else:
@@ -341,6 +382,8 @@ def main(args):
     parser.add_argument("report", type=Path)
     parser.add_argument("--compare", type=Path)
     parser.add_argument("--include", type=Path, action="append", default=[])
+    parser.add_argument("--dependencies", type=Path)
+    parser.add_argument("--compare-dependencies", type=Path)
     parser.add_argument("--apk", type=Path)
     parser.add_argument("--compare-apk", type=Path)
     parser.add_argument("--aapt2", type=Path)
@@ -354,6 +397,8 @@ def main(args):
     opts = parser.parse_args(args)
     if opts.include and (not opts.html or opts.compare or len(opts.include) > 31):
         parser.error("--include requires --html and at most 31 additional reports")
+    if opts.compare_dependencies and not opts.compare:
+        parser.error("--compare-dependencies requires --compare")
     if opts.compare_apk and not opts.compare:
         parser.error("--compare-apk requires --compare")
     if (opts.apk or opts.compare_apk) and not opts.aapt2:
@@ -363,6 +408,8 @@ def main(args):
     if len(opts.compare_trace) != len(opts.compare_pid) or len(opts.compare_trace) > 30 or (opts.compare_trace and not opts.compare):
         parser.error("--compare-trace requires --compare and --compare-pid")
     doc = load_report(opts.report)
+    if opts.dependencies:
+        dependencies.attach(doc, dependencies.load_graph(opts.dependencies))
 
     def add_trace(target, path, pid):
         from .imports import attach_trace
@@ -382,6 +429,8 @@ def main(args):
         doc["incidents"] = incident_summary(opts.event_log, doc["session"].get("package"))
     if opts.compare:
         other = load_report(opts.compare)
+        if opts.compare_dependencies:
+            dependencies.attach(other, dependencies.load_graph(opts.compare_dependencies))
         if opts.compare_apk:
             add_apk(other, opts.compare_apk, opts.aapt2)
         for path, pid in zip(opts.compare_trace, opts.compare_pid):

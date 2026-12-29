@@ -73,24 +73,42 @@ def add_apk(doc, path, aapt2):
     doc["apk"] = info
 
 
+def _zstd_frame(data, limit):
+    try:
+        from compression import zstd
+    except ImportError:
+        from backports import zstd
+    decoder = zstd.ZstdDecompressor(options={zstd.DecompressionParameter.window_log_max: 26})
+    try:
+        raw = decoder.decompress(data, limit + 1)
+    except zstd.ZstdError as exc:
+        raise zlib.error("invalid Zstandard frame") from exc
+    return raw, decoder.eof, decoder.unused_data
+
+
 def _trace_packets(trace, issues):
-    """Expand one level only. Share a single output limit across compressed bundles."""
+    """Expand one level only. Share the output budget across both codecs."""
     from google.protobuf.message import DecodeError
 
     remaining = MAX_TRACE
     for packet in trace.packet:
-        if not packet.HasField("compressed_packets"):
-            if packet.HasField("zstd_compressed_packets"):
-                issues["compressed packets not decoded"] += 1
+        zstandard = packet.HasField("zstd_compressed_packets")
+        if not zstandard and not packet.HasField("compressed_packets"):
             yield packet
             continue
+        if packet.previous_packet_dropped:
+            issues["producer reported packet loss"] += 1
         try:
-            decoder = zlib.decompressobj()
-            raw = decoder.decompress(packet.compressed_packets, remaining + 1)
+            if zstandard:
+                raw, eof, unused = _zstd_frame(packet.zstd_compressed_packets, remaining)
+            else:
+                decoder = zlib.decompressobj()
+                raw = decoder.decompress(packet.compressed_packets, remaining + 1)
+                eof, unused = decoder.eof, decoder.unused_data
             remaining -= len(raw)
             if remaining < 0:
                 raise ValueError("expanded trace exceeds 64 MiB")
-            if not decoder.eof or decoder.unused_data:
+            if not eof or unused:
                 issues["compressed packets not decoded"] += 1
                 continue
             for child in type(trace).FromString(raw).packet:
@@ -98,6 +116,8 @@ def _trace_packets(trace, issues):
                     issues["compressed packets not decoded"] += 1
                 else:
                     yield child
+        except ImportError:
+            issues["Zstandard decoder unavailable"] += 1
         except (zlib.error, DecodeError):
             issues["compressed packets not decoded"] += 1
 
