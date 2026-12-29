@@ -2,8 +2,10 @@
 import argparse
 import html
 import json
+import hashlib
+import zipfile
 from pathlib import Path
-from .review import review, compare, migrate
+from .review import review, compare, migrate, METRICS
 
 
 def esc(value):
@@ -23,6 +25,10 @@ nav{background:#103546;padding:15px;position:sticky;top:0;display:flex;gap:2vw;f
 nav a{color:white}a{color:#00665f}section,details{background:white;padding:14px;margin:10px 0;border-radius:8px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}h2,details{scroll-margin-top:100px}
 summary{cursor:pointer}strong{color:#a03516}article{border-left:3px solid #108779;padding-left:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.grid section{margin:0}.bar{height:8px;background:#c8dbdd;margin:5px 0 16px}
+.bar i{display:block;height:100%;background:#226280}.after i{background:#008775}
+h1,section,summary{overflow-wrap:anywhere}section:target{scroll-margin-top:100px}
 :target{outline:2px solid #108779}small{color:#486172}</style><body>
 <small>ReconBridge Studio　/　离线快照</small>'''
 
@@ -84,6 +90,8 @@ def render(report):
         labels = [nodes.get(edge[k], {}).get("label", edge[k]) for k in ("source", "target")]
         page.append(f'<section>{esc(labels[0])}　→ {esc(edge.get("relation"))} →　{esc(labels[1])}</section>')
     page.append(raw(data["conclusions"]))
+    if report.get("bundle_verified_files"):
+        page.append(f'<small>已核对归档清单中的 {esc(report["bundle_verified_files"])} 个文件</small>')
     if data.get("incidents"):
         page.append("<section>应用崩溃与 ANR 记录" + raw(data["incidents"]) + "</section>")
     if data["sampled_peak_rss"]:
@@ -95,13 +103,108 @@ def render(report):
     if not available:
         page.append("<p>没有有效样本，无法计算。</p>")
     for key, value in available:
-        page.append(f'<p>{esc(key)}　{value["median"]} {value["unit"]}　共 {value["n"]} 轮</p>')
+        page.append(f'<p>{esc(METRIC_NAMES.get(key, key))}　{value["median"]:.5g} {value["unit"]}　共 {value["n"]} 轮</p>')
     page.append("</section><details><summary>性能样本与失败轮次</summary>" + raw(data["performance"]) + raw(data["failed_rounds"]) + "</details>")
     if remaining:
         page.append("<details><summary>分享内容预览</summary>" + raw(report) + "</details>")
     page.append("</body></html>")
     return "".join(page)
 
+
+
+METRIC_NAMES = {
+    "cold_start_ms": "冷启动耗时", "warm_start_ms": "温启动耗时", "hot_start_ms": "热启动耗时",
+    "main_wait_ms": "主线程等待", "rendered_frames": "绘制帧数", "janky_frames": "卡顿帧数",
+    "jank_pct": "卡顿帧占比", "rss_mib": "常驻内存", "pss_mib": "按比例分摊内存",
+    "java_mb": "Java 堆", "native_mb": "原生堆", "peak_memory_mb": "峰值内存",
+    "cpu_pct": "CPU 使用率", "ui_pass_pct": "UI 通过率", "dropped_frames": "丢帧数",
+    "threads": "线程数", "fds": "文件描述符", "gc_ms": "GC 耗时", "crashes": "崩溃次数", "anr": "ANR 次数",
+}
+
+
+def _embedded(doc, prefix):
+    content = render(doc).removeprefix(HEADER).removesuffix("</body></html>")
+    return content.replace('href="#', f'href="#{prefix}-').replace(' id="', f' id="{prefix}-')
+
+
+def _sample_links(data, prefix, samples):
+    by_ref = {}
+    for row in [r for t in data["tracks"] for r in t["rows"]][:2000]:
+        ref = str(row["ref"])
+        by_ref[ref] = None if ref in by_ref else row["index"]
+    result = []
+    for sample in samples:
+        refs = sample["ref"] if isinstance(sample["ref"], list) else [sample["ref"]]
+        links = []
+        for ref in refs:
+            idx = by_ref.get(str(ref))
+            if ref is not None and idx is not None:
+                links.append(f'<a href="#{prefix}-r{idx}">{esc(ref)}</a>')
+            elif ref is not None:
+                links.append(esc(ref))
+        result.append(f'<li>第 {sample["round"] + 1} 轮　{esc(sample["value"])}　{" · ".join(links)}</li>')
+    return "<ul>" + "".join(result) + "</ul>"
+
+
+def render_comparison(before, after):
+    diff = compare(before, after)
+    reports = diff["reports"]
+    versions = [esc(v if v is not None else "未知") for v in diff["versions"]]
+    page = [HEADER, '<h1 id="top">版本对比</h1>',
+            '<nav><a href="#metrics">性能</a><a href="#static">安装包</a>'
+            '<a href="#a">基线回执</a><a href="#b">候选回执</a></nav><h2>采样范围</h2><div class="grid">']
+    for i, data in enumerate(reports):
+        title = ("基线", "候选")[i]
+        failures = "、".join(str(n+1) for n in data["failed_rounds"]) or "无"
+        page.append(f'<section><b>{title} · {versions[i]}</b><br>{esc(data["session"].get("package"))}'
+                    f'<br>共 {len(data["runs"])} 轮　失败轮次 {failures}<br>'
+                    f'缺口与排除项 {len(data["gaps"])} · {esc(data["integrity"])}</section>')
+    page.append("</div>")
+    differences = diff["environment_changes_or_missing"]
+    if differences:
+        page.append("<section><strong>环境不同或信息不全，已暂停计算差值。</strong>" + raw(differences) + "</section>")
+    page.append('<h2 id="metrics">性能中位数</h2><p>差值为候选减去基线。两侧各需至少 3 个有效样本。'
+                '条形长度仅在同一指标内比较。</p><div class="grid">')
+    displayed = 0
+    for key, unit in METRICS.items():
+        pair = [r["performance"][key] for r in reports]
+        if not any(item["n"] for item in pair):
+            continue
+        displayed += 1
+        scale = max(abs(item["median"] or 0) for item in pair) or 1
+        page.append(f'<section><b>{esc(METRIC_NAMES.get(key, key))} · {unit}</b>')
+        for i, item in enumerate(pair):
+            name = ("基线", "候选")[i]
+            if not item["n"]:
+                page.append(f"<p>{name}　不可计算</p>")
+                continue
+            width = 100 * (abs(item["median"]) / scale)
+            style = "bar after" if i else "bar"
+            page.append(f'<p>{name}　{item["median"]:.5g}　<small>{item["n"]} 个样本 · '
+                        f'{item["range"][0]:.5g} 至 {item["range"][1]:.5g}</small></p>'
+                        f'<div class="{style}"><i style="width:{width:.3f}%"></i></div>')
+        delta = diff["median_delta"].get(key)
+        if delta is not None:
+            page.append(f'<b>差值 {delta:+.5g} {"个百分点" if unit == "%" else unit}</b>')
+        else:
+            page.append("<small>差值不可计算</small>")
+        page.append("<details><summary>样本与原始记录</summary>")
+        for i, item in enumerate(pair):
+            if item["n"]:
+                page.append(("基线", "候选")[i] + _sample_links(reports[i], "ab"[i], item["samples"]))
+        page.append("</details></section>")
+    if not displayed:
+        page.append("<section>双方均无可计算的性能样本。</section>")
+    page.append('</div><h2 id="static">安装包变化</h2>')
+    if not any(r["apk"] for r in reports):
+        page.append("<section>未提供安装包数据。</section>")
+    else:
+        page.append(raw({"变化字段": diff["static_changes"], "文件和权限": diff["changes"],
+                         "体积（字节）": diff["static"]["bytes"]}))
+        page.append("<details><summary>原始元数据</summary>" + raw(diff["static"]) + "</details>")
+    for prefix, doc in (("a", before), ("b", after)):
+        page.append(f'<hr><a id="{prefix}" href="#top">↑ 返回版本对比</a>' + _embedded(doc, prefix))
+    return "".join(page) + "</body></html>"
 
 
 def dashboard(documents):
@@ -119,16 +222,71 @@ def dashboard(documents):
         cards.append(f'<section><a href="#s{i}"><b>{title}</b></a><br>{device}<br>'
                      f'采集状态 {data["integrity"]}　缺口与排除项 {len(data["gaps"])}　失败记录 {failures}　'
                      f'<a href="#s{i}-p2">时间线</a> · <a href="#s{i}-p4">回执</a></section>')
-        content = render(doc).removeprefix(HEADER).removesuffix("</body></html>")
-        content = content.replace('href="#', f'href="#s{i}-').replace(' id="', f' id="s{i}-')
+        content = _embedded(doc, f"s{i}")
         pages.append(f'<hr><a id="s{i}" href="#home">↑ 返回会话列表</a>' + content)
     return HEADER + f'<h1 id="home">会话总览 · {len(cards)}</h1>' + "".join(cards + pages) + "</body></html>"
+
+
+def _load_bundle(path):
+    # Read only in memory, never extract archive paths or run embedded HTML.
+    with zipfile.ZipFile(path) as archive:
+        entries = archive.infolist()
+        names = {item.filename for item in entries}
+        if len(entries) > 104 or len(names) != len(entries):
+            raise ValueError("duplicate or excessive bundle entries")
+        if sum(item.file_size for item in entries) > 128 * 1024 * 1024:
+            raise ValueError("bundle expanded size exceeds 128 MiB")
+        if not {"manifest.json", "report.json"} <= names:
+            raise ValueError("bundle requires report and manifest")
+        if archive.getinfo("manifest.json").file_size > 1024 * 1024:
+            raise ValueError("bundle manifest exceeds 1 MiB")
+        manifest = json.loads(archive.read("manifest.json"))
+        files = manifest.get("files", {})
+        if manifest.get("schema_version") != 1 or set(files) != names - {"manifest.json"}:
+            raise ValueError("bundle manifest and entries differ")
+        for name, expected in files.items():
+            if archive.getinfo(name).file_size != expected["bytes"]:
+                raise ValueError("bundle length mismatch")
+            digest = hashlib.sha256()
+            with archive.open(name) as stream:
+                for block in iter(lambda: stream.read(65536), b""):
+                    digest.update(block)
+            if digest.hexdigest() != expected["sha256"]:
+                raise ValueError("bundle digest mismatch")
+        doc = json.loads(archive.read("report.json"))
+        # Legacy exports stored their events only in the attachments.
+        if "events" not in doc:
+            doc["events"] = []
+            for name in sorted(files):
+                if name.startswith("events/") and name.endswith(".jsonl"):
+                    content = archive.read(name)
+                    try:
+                        rows = json.loads(content)
+                    except json.JSONDecodeError:
+                        rows = [json.loads(line) for line in content.splitlines() if line.strip()]
+                    if isinstance(rows, dict):
+                        rows = [rows]
+                    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+                        raise ValueError("invalid archived event rows")
+                    doc["events"].extend(rows)
+                elif name.startswith("events/") and name.endswith(".json"):
+                    window = json.loads(archive.read(name))
+                    doc.setdefault("windows", []).append(window)
+                    doc.setdefault("gaps", []).extend(window.get("issues") or [])
+                elif name.startswith("workflow/") and name.endswith("-events.json"):
+                    doc["events"].extend(json.loads(archive.read(name)).get("events", []))
+        doc["bundle_verified_files"] = len(files)
+        return doc
 
 
 def load_report(path):
     if path.stat().st_size > 64 * 1024 * 1024:
         raise ValueError("report exceeds 64 MiB")
-    return migrate(json.loads(path.read_text(encoding="utf-8-sig")))
+    if path.suffix.lower() == ".zip":
+        return migrate(_load_bundle(path))
+    doc = migrate(json.loads(path.read_text(encoding="utf-8-sig")))
+    doc.pop("bundle_verified_files", None)
+    return doc
 
 
 def main(args):
@@ -147,8 +305,6 @@ def main(args):
     opts = parser.parse_args(args)
     if opts.include and (not opts.html or opts.compare or len(opts.include) > 31):
         parser.error("--include requires --html and at most 31 additional reports")
-    if opts.compare and opts.html:
-        parser.error("--compare outputs JSON only")
     if opts.compare_apk and not opts.compare:
         parser.error("--compare-apk requires --compare")
     if (opts.apk or opts.compare_apk) and not opts.aapt2:
@@ -176,7 +332,7 @@ def main(args):
         other = load_report(opts.compare)
         if opts.compare_apk:
             add_apk(other, opts.compare_apk, opts.aapt2)
-        result = compare(doc, other)
+        result = render_comparison(doc, other) if opts.html else compare(doc, other)
     elif opts.include:
         result = dashboard([doc] + [load_report(p) for p in opts.include])
     else:

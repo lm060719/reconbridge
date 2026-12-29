@@ -20,7 +20,7 @@ MCP 使用 `preview_report` 检查内容，再用相同参数调用 `export_inve
 {"session_id":"012345abcdef","sensitive_fields":["comment","message","address"],"exclude":["workflow/example/record.json"],"exclude_attachments":false}
 ```
 
-字段按不区分大小写的完整键名过滤。exclude 按预览中的附件相对路径排除。exclude_attachments 省略独立附件及其事件内容，仍保留会话和工作流回执摘要。文件名、路径和未指定的自由文本可能含身份信息。独立 CLI 直接展示输入，分享前须用已过滤的数据。旧版 report.json 不包含 ZIP 内独立事件，需从原会话重新导出才能看到这些记录。
+字段按不区分大小写的完整键名过滤。exclude 按预览中的附件相对路径排除。exclude_attachments 省略独立附件及其事件内容，仍保留会话和工作流回执摘要。文件名、路径和未指定的自由文本可能含身份信息。独立 CLI 直接展示输入，分享前须用已过滤的数据。若旧版 report.json 缺少独立事件，可直接打开原 support-bundle.zip。
 
 review_session 的 cleanup_preview 汇总本会话已知证据目录、导出目录和整个工作区共享索引的文件数与字节数。单个目录树扫描最多 500 项，异常见 issues，不会删除数据。已声明 device_id 的报告在会话导出目录下按设备散列分开。
 
@@ -95,3 +95,26 @@ python $studio report.json --trace sample.perfetto-trace --pid 1234 --event-log 
 ## 统一真机阶段再执行的采样
 
 在 pc 目录使用 python -m reconbridge_mcp --sample-memory。用重复的 --device 显式指定 ADB 序列号，--package 指定自有应用，--out 指定写入目录。--count、--interval、--timeout 默认分别为 3 次、1 秒、60 秒。每个设备独立运行，最多 8 台，写入单独的 report.json。读取 dumpsys meminfo 的 Java Heap、Native Heap、TOTAL PSS 和 TOTAL RSS。只计算主进程的采样值。指定设备断开、主进程 PID 变化或超时后停止该设备的采样。Ctrl+C 发出取消信号，已启动的单次查询最多等待约 5 秒。现场测试前确认 ADB 在 PATH 内。
+
+
+## 版本对比页与旧归档导入
+
+打包产物 comparison.html 提供跨版本静态示例。下列命令在项目根目录执行，仅使用离线文件。
+
+```powershell
+$studio = "dist/studio-offline/reconbridge-studio.pyz"
+python $studio pc/samples/studio/complete.json --compare pc/samples/studio/gap.json --html --out diff.html
+python $studio support-bundle.zip --html --out restored.html
+```
+
+性能图按单个指标缩放。展开“样本与原始记录”可以定位具有唯一编号的事件和回执。界面轮次从 1 开始，JSON 保留从 0 开始的下标。不同设备或脚本、环境字段缺失、有效样本不足时保留两边数值并暂停计算差值。百分比之差使用百分点。
+
+报告、对比和多会话入口均可读取 ZIP。读取上限为归档文件本身 64 MiB、展开后总量 128 MiB、104 项。工具在内存中核对清单、长度和 SHA-256，不释放附件到目录。清单校验不能验证归档来源。旧版仅在报告未提供 events 时从独立附件恢复事件，避免重复统计。审阅 JSON 也可重新导入，恢复轨道、事件、附件回执和原有采集缺口。
+
+## 统一真机阶段的性能采样
+
+进入 pc 目录后，以 python -m reconbridge_mcp --sample-performance 为入口。--device 可重复指定 1 至 8 个 ADB 序列号，--package 选择自有应用，--out 指定结果目录。--case-id 标识用例。默认只观察已运行的主进程，--rounds 默认 1，--window 默认 2 秒，--timeout 默认每台设备 60 秒。每台设备独立保存 report.json。
+
+只有显式提供 --launch-activity 才会在每一轮发起一次启动请求。该操作可能改变页面。不会强制停止进程，也不会清空统计。按系统实际回报的 LaunchState 和 TotalTime 分组，不根据轮次猜测冷、温或热启动。超时、结果不明或进程变化时终止该设备剩余轮次。启动回执不代表页面业务已经完成。
+
+绘制帧数和卡顿帧数取同一主进程、同一统计起点的 gfxinfo 计数差。卡顿比例等于卡顿帧增量除以绘制帧增量。它不代表丢帧数。统计重置、没有新帧或无法解析时，帧指标留空并写入缺口。内存样本来自窗口结束时的 meminfo，单位 MiB。中断前的独立有效数据仍可查看。采样尚未在设备上验证。

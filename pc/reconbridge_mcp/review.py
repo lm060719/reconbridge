@@ -11,6 +11,8 @@ METRICS = {
     "cold_start_ms": "ms", "warm_start_ms": "ms", "hot_start_ms": "ms",
     "main_wait_ms": "ms", "dropped_frames": "frames", "anr": "count",
     "java_mb": "MiB", "native_mb": "MiB", "peak_memory_mb": "MiB",
+    "rendered_frames": "frames", "janky_frames": "frames", "jank_pct": "%",
+    "pss_mib": "MiB", "rss_mib": "MiB",
     "gc_ms": "ms", "cpu_pct": "%", "threads": "count", "fds": "count",
     "ui_pass_pct": "%", "crashes": "count",
 }
@@ -21,6 +23,28 @@ def migrate(report):
         raise ValueError("unsupported report version")
     doc = deepcopy(report if "session" in report else {"session": report})
     doc["schema_version"] = SCHEMA
+    if "tracks" in doc and "events" not in doc:
+        # Review JSON stores each original row once, grouped into display tracks.
+        rows = [r for track in doc["tracks"] for r in track["rows"]]
+        if any(type(r.get("index")) is not int for r in rows):
+            raise ValueError("invalid review row index")
+        rows.sort(key=lambda r: r["index"])
+        if any(r["index"] != index for index, r in enumerate(rows)):
+            raise ValueError("missing or duplicate review row")
+        resources = doc.get("resources", {})
+        count = resources.get("events", len(rows))
+        if type(count) is not int or not 0 <= count <= len(rows):
+            raise ValueError("invalid review event count")
+        doc["events"], doc["artifacts"] = rows[:count], rows[count:]
+        doc["complete"] = {"complete": True, "partial": False}.get(doc.get("integrity"))
+        for r in rows:
+            for key in ("ref", "index", "enqueue_ref", "unresolved"):
+                r.pop(key, None)
+        doc["attachment_bytes"] = resources.get("attachment_bytes")
+        doc.pop("tracks")
+        if doc.get("apk") is None:
+            doc.pop("apk", None)
+        doc["recorded_duration_ms"] = resources.get("duration_ms")
     for key in ("artifacts", "events", "omissions", "gaps", "conclusions"):
         doc.setdefault(key, [])
     for item in doc["conclusions"]:
@@ -110,7 +134,7 @@ def measured_rounds(doc):
 def performance(runs):
     result = {}
     for key, unit in METRICS.items():
-        samples = [{"round": i, "ref": r.get("intervals", {}).get(key, r.get("event_id")), "value": r[key]}
+        samples = [{"round": i, "ref": r.get("refs", {}).get(key, r.get("intervals", {}).get(key, r.get("event_id"))), "value": r[key]}
                    for i, r in enumerate(runs) if r.get("ok") is True and number(r.get(key))
                    and key not in r.get("missing", []) and r.get("complete") is not False]
         values = [s["value"] for s in samples]
@@ -158,15 +182,26 @@ def review(report):
     d = migrate(report)
     runs = measured_rounds(d)
     gaps = d["gaps"] + d["omissions"]
+    derived_gaps = []
     for row in d["events"] + d["artifacts"]:
         for receipt in row.get("receipts", []) or []:
             if not isinstance(receipt, dict):
                 continue
             if receipt.get("event_capture_error") or ("event_integrity" in receipt and
                     (receipt["event_integrity"] if isinstance(receipt["event_integrity"], dict) else {}).get("complete") is not True):
-                gaps.append(receipt)
+                derived_gaps.append(receipt)
         if row.get("complete") is False or row.get("kind") in ("gap", "restart", "loss") or row.get("capture_error"):
-            gaps.append(row)
+            derived_gaps.append(row)
+    # v2 review snapshots already include gaps derived from their own rows.
+    def gap_key(value):
+        if not isinstance(value, dict):
+            return value
+        return {k: v for k, v in value.items() if k not in {
+            "clock", "timestamp", "received_at", "alignment_error_ms"}}
+    if derived_gaps:
+        tail = gaps[-len(derived_gaps):]
+        if len(tail) != len(derived_gaps) or any(gap_key(x) != gap_key(y) for x, y in zip(tail, derived_gaps)):
+            gaps.extend(derived_gaps)
     integrity = "partial" if gaps or d.get("complete") is False else (
         "complete" if d.get("complete") is True else "unknown")
     windows = d.get("windows", [])
@@ -177,6 +212,8 @@ def review(report):
         "attachment_bytes": d.get("attachment_bytes"),
         "retention_days": d["session"].get("retention_days"),
     }
+    if not windows:
+        resources["duration_ms"] = d.get("recorded_duration_ms")
     rss = [{"event_id": e.get("event_id"), "timestamp": e.get("timestamp"), "rss_mib": e["rss_mib"]}
            for e in d["events"] if e.get("source") in ("Perfetto", "Android") and number(e.get("rss_mib"))]
     return {"schema_version": SCHEMA, "session": d["session"], "tracks": timeline(d),
@@ -185,7 +222,7 @@ def review(report):
             "resources": resources,
             "gaps": gaps, "integrity": integrity, "conclusions": d["conclusions"],
             "performance": performance(runs), "runs": runs,
-            "failed_rounds": [i for i, r in enumerate(runs) if r.get("ok") is False]}
+            "failed_rounds": [i for i, r in enumerate(runs) if r.get("ok") is False or r.get("interrupted")]}
 
 
 def plugin_compatibility(manifest, available):

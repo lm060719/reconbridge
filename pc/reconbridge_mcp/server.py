@@ -5658,6 +5658,9 @@ def main() -> None:
     # 其余情况照常起 stdio MCP server。
     import sys
     args = sys.argv[1:]
+    if args[:1] == ["--sample-performance"]:
+        from . import performance
+        raise SystemExit(performance.main(args[1:]))
     if args[:1] == ["--sample-memory"]:
         from . import sampling
         raise SystemExit(sampling.main(args[1:]))

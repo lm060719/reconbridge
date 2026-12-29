@@ -266,3 +266,51 @@ async def test_profile_snapshot_verification(tmp_path, monkeypatch):
     record = ui.capture_ui(sid, screenshot=False, bind_process=True)
     result = await update("verify_snapshot", task, artifact_id=record["artifact_id"], session_id=sid)
     assert result["state"] == "done" and result["effects"] == [0]
+
+
+@pytest.mark.parametrize("name", ["complete", "gap"])
+def test_review_roundtrip(name, tmp_path):
+    doc = review.review(sample(name))
+    path = tmp_path / "review.json"
+    path.write_text(json.dumps(doc))
+    assert review.review(studio.load_report(path)) == doc
+    assert review.compare(doc, doc)["static_changes"] == []
+
+
+@pytest.mark.parametrize("legacy", [True, False])
+def test_offline_bundle_integrity(tmp_path, legacy):
+    import hashlib
+    doc = sample()
+    rows = doc["events"]
+    if legacy:
+        del doc["events"]
+    files = {"report.json": json.dumps(doc).encode(), "events/demo.jsonl": json.dumps(rows).encode()}
+    manifest = {"schema_version":1, "files":{k: {"bytes":len(v), "sha256":hashlib.sha256(v).hexdigest()}
+                                               for k,v in files.items()}}
+    archive = tmp_path / "report.zip"
+    def save():
+        with zipfile.ZipFile(archive, "w") as z:
+            z.writestr("manifest.json", json.dumps(manifest))
+            for k,v in files.items():
+                z.writestr(k,v)
+    save()
+    assert studio.load_report(archive)["events"] == rows
+    files["events/demo.jsonl"] = b"x" * len(files["events/demo.jsonl"])
+    save()
+    with pytest.raises(ValueError, match="digest mismatch"):
+        studio.load_report(archive)
+
+
+def test_actual_export_loads_with_no_duplicate_rows(tmp_path, monkeypatch):
+    monkeypatch.setattr(investigation, "_ROOT", tmp_path / "inv")
+    monkeypatch.setattr(reports.settings, "workdir", tmp_path)
+    monkeypatch.setattr(investigation, "_scan_artifacts", lambda _: {"apks":[]})
+    monkeypatch.setattr(reports.external, "toolchain_status", lambda: {})
+    sid = investigation.create("org.demo")["session_id"]
+    folder = investigation._session_path(sid).with_suffix(".events")
+    folder.mkdir()
+    (folder / "events.jsonl").write_text('{"kind":"tap","event_id":"1"}\n')
+    result = reports.export_investigation_report(sid)
+    doc = studio.load_report(Path(result["support_bundle"]))
+    assert len(doc["events"]) == 1 and doc["bundle_verified_files"] == 3
+    assert review.review(doc) == review.review(studio.load_report(Path(result["report_json"])))

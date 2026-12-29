@@ -28,17 +28,21 @@ def build(output):
         page = work / "sample.html"
         dashboard = work / "sessions.html"
         comparison = work / "comparison.json"
+        visual = work / "comparison.html"
         def run(*args):
             subprocess.run([sys.executable, "-I", str(candidate), *args], check=True,
                            cwd=work, timeout=30)
         run(samples / "complete.json", "--include", samples / "gap.json", "--html", "--out", dashboard)
         run(samples / "gap.json", "--html", "--out", page)
         run(samples / "complete.json", "--compare", samples / "gap.json", "--out", comparison)
+        run(samples / "complete.json", "--compare", samples / "gap.json", "--html", "--out", visual)
+        if "差值 +10 ms" not in visual.read_text("utf-8"):
+            raise RuntimeError("missing visual comparison")
         if "recorded attachment missing" not in page.read_text("utf-8"):
             raise RuntimeError("missing attachment not reported")
         if json.loads(comparison.read_bytes())["median_delta"] != {"cold_start_ms": 10}:
             raise RuntimeError("unexpected comparison")
-        files = [candidate, page, dashboard, comparison, samples / "gap.json", samples / "complete.json"]
+        files = [candidate, page, dashboard, comparison, visual, samples / "gap.json", samples / "complete.json"]
         manifest = {"schema_version": 2, "python": sys.version.split()[0], "device_tests": "deferred",
                     "files": {}}
         for file in files:

@@ -81,7 +81,7 @@ class Journal:
                                          "transport", "device_type", "report_ref", "pending")}
         summary["conclusions"] = d["conclusions"]
         summary["rounds"] = len(d.get("runs", []))
-        summary["failures"] = sum(r.get("ok") is False for r in d.get("runs", []))
+        summary["failures"] = sum(r.get("ok") is False or bool(r.get("interrupted")) for r in d.get("runs", []))
         summary["evidence_ids"] = list(s.get("evidence_graph", {}).get("nodes", {}))
         summary["baseline"] = {k: v["median"] for k, v in performance(measured_rounds(d)).items()
                                if v["n"]}
