@@ -78,3 +78,46 @@ def finish(record: dict, folder: Path) -> dict:
     tmp.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(folder / "record.json")
     return {**record, "artifact_dir": str(folder)}
+
+
+def read_counter(snapshot, resource_id):
+    """Read only a unique, non-password integer from an integrity-checked local snapshot."""
+    import re
+    from .reports import FILE_LIMIT, _is_link
+
+    ref = snapshot["artifact_id"]
+    if not re.fullmatch("[0-9a-f]{16}", ref):
+        raise ValueError("invalid snapshot ID")
+    base = investigation._session_path(snapshot["session_id"]).with_suffix(".workflow")
+    folder = base / ref
+    path = folder / "hierarchy.json"
+    for item in (base, folder, path):
+        info = item.lstat()
+        if _is_link(info):
+            raise ValueError("linked snapshot")
+    if not stat.S_ISREG(info.st_mode) or info.st_size > FILE_LIMIT:
+        raise ValueError("invalid snapshot file")
+    with path.open("rb") as source:
+        raw = source.read(FILE_LIMIT + 1)
+    declared = snapshot["files"].get(path.name, {})
+    if (len(raw) > FILE_LIMIT or len(raw) != declared.get("bytes")
+            or hashlib.sha256(raw).hexdigest() != declared.get("sha256")):
+        raise ValueError("snapshot changed")
+    tree = json.loads(raw)
+    nodes = tree["nodes"]
+    digest = hashlib.sha256(json.dumps(nodes, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    if digest != snapshot["hierarchy_sha256"] or tree["serial"] != snapshot["serial"]:
+        raise ValueError("snapshot identity mismatch")
+    return counter_value(nodes, snapshot["package"], resource_id)
+
+
+def counter_value(nodes, package, resource_id):
+    import re
+    matches = [node for node in nodes if node.get("package") == package
+               and node.get("resource-id") == resource_id]
+    if len(matches) != 1 or matches[0].get("password") is not False:
+        raise ValueError("unique non-password counter required")
+    value = matches[0].get("text", "")
+    if not re.fullmatch("[0-9]{1,18}", value):
+        raise ValueError("expected decimal counter")
+    return int(value)

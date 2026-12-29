@@ -2,7 +2,7 @@
 
 由 `scripts/generate_tool_catalog.py` 自动生成。PC 来自实际注册；手机端来自源码声明，非真机探测。
 
-PC：**111**；手机端：**49**。接口及功能范围以各工具说明为准。
+PC：**112**；手机端：**49**。接口及功能范围以各工具说明为准。
 
 | 工具 | PC | 手机 | 说明 |
 |---|---|---|---|
@@ -108,6 +108,7 @@ PC：**111**；手机端：**49**。接口及功能范围以各工具说明为�
 | `sampling_queue` | ✓ | — | Manage persistent read-only sampling jobs. Device work runs only via CLI --jobs run. |
 | `search_target` | ✓ | — | 在当前分析目标中统一搜索源码 / 字符串 / 类 / 方法 / 字段。 |
 | `task_checkpoint` | ✓ | — | Record a local task checkpoint or list a queue. Never dispatches device commands. |
+| `task_overview` | ✓ | — | Inspect both local queues, unresolved effects, deadlines and pending cleanup. |
 | `toolchain_status` | ✓ | ✓ | 检查 PC 本地反编译工具链（jadx / DexKit / Ghidra / Hermes）是否就绪及其路径。 |
 | `trace_java` | ✓ | ✓ | 一步下发一个 Java 方法 trace 并采集命中（M5）。 |
 | `trace_target` | ✓ | — | 在当前会话目标上临时 trace 一个 Java 方法，命中即返回，并默认自动卸载 Hook。 |

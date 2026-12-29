@@ -66,7 +66,8 @@ def diagnose_target(package: str) -> dict:
     """
     validate_package(package)
     from .review import SCHEMA
-    versions = {"pc_report_schema": SCHEMA, "protocol": None, "stream_id": None, "daemon": None, "module": None,
+    from .sdk import __version__ as sdk_version
+    versions = {"pc_sdk_version": sdk_version, "pc_report_schema": SCHEMA, "protocol": None, "stream_id": None, "daemon": None, "module": None,
                 "installed_tracer_code": None, "instances": [], "capabilities": {}}
     checks: list[dict[str, Any]] = []
     def add(name: str, status: str, detail: Any, hint: str = "") -> None:
@@ -77,12 +78,17 @@ def diagnose_target(package: str) -> dict:
     try:
         health = client.get_json("/health")
         versions.update(daemon=health.get("version"), module=health.get("module_version"),
-                        protocol=health.get("protocol_version"))
+                        protocol=health.get("protocol_version"), service_instance_id=health.get("service_instance_id"),
+                        resources=health.get("resources"))
+        resource_version = (health.get("capabilities") or {}).get("resource_status")
+        versions["resource_status"] = ("unsupported" if resource_version is None else
+            "ready" if type(resource_version) is int and resource_version == 1
+            and versions["protocol"] == 1 and versions["service_instance_id"] else "version_mismatch")
         for key, minimum in {"event_integrity": 1, "jni_mappings": 3}.items():
             actual = (health.get("capabilities") or {}).get(key)
             versions["capabilities"][key] = ("unsupported" if actual is None else
-                "ready" if isinstance(actual, int) and actual >= minimum else "version_mismatch")
-        if any(v != "ready" for v in versions["capabilities"].values()):
+                "ready" if type(actual) is int and actual >= minimum else "version_mismatch")
+        if versions["resource_status"] != "ready" or any(v != "ready" for v in versions["capabilities"].values()):
             versions["hint"] = "Check daemon and client versions, restart the service and recheck."
         add("daemon", "ok" if health.get("status") == "ok" else "error", health)
     except Exception as exc:
@@ -128,6 +134,11 @@ def diagnose_target(package: str) -> dict:
             instance = {k: runtime.get(k) for k in ("pid", "process_instance_id", "tracer_version",
                         "tracer_version_code", "native_status_version", "module_version")}
             instance.update(process=row.get("process"), mismatch=mismatch if loaded is not None and installed_code is not None else None)
+            disk_module = versions["module"]
+            running_module = instance["module_version"]
+            instance["module_mismatch"] = (disk_module != running_module if disk_module and running_module else None)
+            if instance["module_mismatch"]:
+                add("module_version", "warning", instance, "Recheck installed and loaded module versions.")
             versions["instances"].append(instance)
             if mismatch:
                 add("tracer_version", "warning", instance, "Restart the target process and check loaded versions.")

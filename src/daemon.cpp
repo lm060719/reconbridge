@@ -14,6 +14,8 @@
 #include <poll.h>
 #include <signal.h>
 #include <sys/inotify.h>
+#include <sys/resource.h>
+#include <chrono>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -50,6 +52,42 @@ static const char* kVersion = "M1.0";
 static std::string g_config_path = "/data/adb/reconbridge/config.conf";
 static std::string g_log_path = "/data/adb/reconbridge/daemon.log";
 static time_t g_start_time = 0;
+static std::string g_service_instance;
+
+// Installed metadata is separate from the version of this running binary.
+static json installed_module_version() {
+    std::ifstream input("/data/adb/modules/reconbridge/module.prop");
+    std::string line;
+    while (std::getline(input, line)) {
+        if (line.compare(0, 8, "version=") == 0) {
+            if (line.back() == '\r') line.pop_back();
+            if (line.size() > 8 && line.size() <= 136 &&
+                line.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-_+", 8)
+                    == std::string::npos) return line.substr(8);
+            break;
+        }
+    }
+    return nullptr;
+}
+
+static json service_resources() {
+    json result = {{"rss_bytes", nullptr}, {"cpu_us", nullptr}, {"threads", nullptr}};
+    struct rusage usage{};
+    if (getrusage(RUSAGE_SELF, &usage) == 0) {
+        result["cpu_us"] = 1000000LL * (usage.ru_utime.tv_sec + usage.ru_stime.tv_sec)
+                            + usage.ru_utime.tv_usec + usage.ru_stime.tv_usec;
+    }
+    std::ifstream status("/proc/self/status");
+    std::string line, label, unit;
+    long long value;
+    while (std::getline(status, line)) {
+        std::istringstream fields(line);
+        if (!(fields >> label >> value) || value < 0) continue;
+        if (label == "VmRSS:" && fields >> unit && unit == "kB") result["rss_bytes"] = value * 1024;
+        if (label == "Threads:") result["threads"] = value;
+    }
+    return result;
+}
 
 struct Config {
     bool enabled = false;
@@ -574,8 +612,10 @@ static void register_routes(httplib::Server& svr) {
 
     svr.Get("/health", [](const Request&, Response& res) {
         json_reply(res, 200, {{"status", "ok"}, {"name", kName}, {"version", kVersion},
+                              {"protocol_version", 1}, {"module_version", installed_module_version()},
+                              {"service_instance_id", g_service_instance}, {"resources", service_resources()},
                               {"pid", getpid()}, {"uptime_sec", (long)(time(nullptr) - g_start_time)},
-                              {"capabilities", {{"event_integrity", 1}, {"jni_observer", 2}, {"jni_mappings", 3}, {"jni_exports", 1}}}});
+                              {"capabilities", {{"resource_status", 1}, {"event_integrity", 1}, {"jni_observer", 2}, {"jni_mappings", 3}, {"jni_exports", 1}}}});
     });
     svr.Get("/packages", handle_packages);
     svr.Get("/apk", handle_apk);
@@ -701,6 +741,8 @@ int main(int argc, char** argv) {
     signal(SIGPIPE, SIG_IGN);
     if (argc > 1) g_config_path = argv[1];
     g_start_time = time(nullptr);
+    g_service_instance = std::to_string(getpid()) + "-" +
+        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
 
     // 确保 PATH 能找到 pm/cmd/find 等
     setenv("PATH", "/system/bin:/system/xbin:/vendor/bin:/product/bin", 1);

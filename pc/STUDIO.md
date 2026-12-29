@@ -52,7 +52,7 @@ task_checkpoint 接受 project、device、package、instance、action、task_id 
 {"steps":[{"input_summary":"检查计数","expected":"记录初值","effect":false},{"input_summary":"确认一次","expected":"计数加一","effect":true}],"budget":3,"timeout_s":300,"cleanup":["关闭测试会话"]}
 ```
 
-后续写操作携带 task_id 和 payload.revision，使用最近返回的 revision。queue 和 get 可查看设备队列和单项状态。pause、resume 用于未开始的步骤，cancel 保留已完成效果及清理清单。begin 消耗预算，副作用步骤还要求 confirmed 为 true，并在执行前进入 verify。finish 通过 payload.receipt 记录回执。只读成功需 ok 为 true。外部效果核实后还需 verified 为 true。确认没有生效需同时提供 verified、no_effect 为 true 和 ok 为 false 才能进入暂停状态。未知效果禁止再次 begin。日志不派发设备操作，也不能阻止绕过日志直接调用原工具。超时限制新步骤开始，不能中断正在运行的外部调用。
+后续写操作携带 task_id 和 payload.revision，使用最近返回的 revision。queue 和 get 可查看设备队列和单项状态。pause、resume 用于未开始的步骤，cancel 保留已完成效果及清理清单。begin 消耗预算，副作用步骤还要求 confirmed 为 true，并在执行前进入 verify。finish 通过 payload.receipt 记录回执。只读成功需 ok 为 true。外部效果核实后还需 verified 为 true。确认没有生效需同时提供 verified、no_effect 为 true 和 ok 为 false 才能进入暂停状态。未知效果禁止再次 begin。日志本身不派发设备操作。手工任务、采样队列、绑定设备的 UI 回放共用占用检查。未接入的独立工具不受此检查约束。超时限制新步骤开始，不能中断正在运行的外部调用。
 
 ## SDK 与复验
 
@@ -227,3 +227,21 @@ python dist/studio-offline/reconbridge-studio.pyz "$s/complete.json" --compare "
 - before 和 after 分别填写基线和候选会话的 session_id、version、package、script 与 case_id 字符串。两侧的 methods 和 graph 分别填写对应差分中的 a 和 b 场景名称。确认各自采集完整后将对应的 methods_complete 或 graph_complete 设为 true。附件缺失与独立场景是否完整需要分别核对。
 - 会话绑定或设备环境检查失败时暂停场景比较。单类记录缺失、来源报错、顺序不匹配或调用图范围不一致时，另一类有效统计仍保留。查看 scenario_changes 获取状态、计数和阻塞原因。未提供的类型不会计为零。
 - 差分输入可能包含参数原文，请保存在受控目录。输出仅保留场景名称、汇总计数和状态，原会话本身仍可能含敏感信息。场景与版本的关联由提供者声明，旧差分无法独立证明归属。两个版本的命中次数或覆盖差异不能单独证明性能变化的原因。
+
+## 服务资源与任务恢复
+
+diagnose_target 的 versions 区分 PC 离线 SDK 版本、守护程序版本、磁盘 module.prop 版本、协议版本、服务实例、已安装 Tracer 版本码与各进程实际报告的组件。resource_status 表示监控能力。旧服务或未上报的进程字段保持未知。服务实例与应用进程实例是不同的标识。
+
+在 pc 目录运行以下命令。监控只使用环境中已配置的 RECONBRIDGE_URL 和 RECONBRIDGE_TOKEN，需指向已有的可信服务。不会启停设备端口。将参数替换为项目名、设备标识及上述 service_instance_id。device 是调用方给出的归档标签，连接由 URL 指定，实例不匹配即停止。
+
+```powershell
+python -m reconbridge_mcp.monitor --project demo --device deviceA --instance SERVICE_ID --phase idle --duration 3600 --interval 5
+```
+
+可选阶段有 idle、capture、burst、reconnect、cleanup。阶段名称仅用于标注，程序不会制造负载。周期输出 JSONL，包含服务 RSS、线程数、累计 CPU 时间、单核口径 CPU 百分比、事件序号、覆盖数、订阅队列及丢弃量、主机剩余空间。首条及缺口后的首条不推算 CPU 使用率。上游丢失量未知。请求失败记录缺口，服务实例变化停止采样，历史写入失败输出失败记录并关闭连接。每项目每设备保留最近 1440 条，task_overview 返回最近 60 条。需要更长历史时将标准输出另行保存。
+
+task_overview(project, device) 同时列出普通任务与采样任务的进度、预算、完成效果、待核实项及待清理资源。相同工作区及设备标识下，开始步骤时跨项目检查占用。过期读任务在下一次申请占用时回收，迟到回执因版本过期被拒。任务处于 verify 或取消后仍需核实时，其他任务不能抢占设备。读取独立 UI 快照仍可用于核实。
+
+- task_checkpoint 的 recover 适用于确认原执行者已经退出的普通任务。中断读取转为暂停，预算或时间已耗尽时过期。已完成回执保留，未核实的操作不会自动重发。采样工作进程退出后的恢复仍通过 --jobs run 的设备锁处理。
+- cancel 保留 effects 与 cleanup。finish 可用 receipt.pending_cleanup 补充资源名称。cleanup_done 需 resource 与 evidence_ref，记录实际回收证据，不删除原始文件。resolve 需 confirmed 为 true、布尔值 applied 及 evidence_ref。已取消任务补记核实结果后仍保持取消。
+- replay_ui_steps 在有设备序列号时记录任务编号、设备和进程，执行前写入检查点。普通回执只确认输入和快照。若要核实计数，在输入步骤或手工任务步骤中加入 `"counter":{"resource_id":"org.demo:id/count","before":0}`。要求目标包内唯一、非密码的十进制计数节点。初值不符时不发送输入，操作后仅恰好增加一次才确认。若超时，使用绑定进程的新 capture_ui 快照和 verify_snapshot。系统检查采集时间、实例、文件散列及节点，无法核实时保留 verify。界面计数无法证明后台交易已提交。

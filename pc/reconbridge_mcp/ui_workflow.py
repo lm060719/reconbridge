@@ -114,7 +114,7 @@ def validate_steps(steps: list[dict]) -> None:
     for step in steps:
         if not isinstance(step, dict) or step.get("action") not in {"tap", "assert", "text", "key"}:
             raise ValueError("supported actions: tap/assert/text/key")
-        if set(step) - {"action", "selector", "text", "key", "expected_hierarchy_sha256"}:
+        if set(step) - {"action", "selector", "text", "key", "expected_hierarchy_sha256", "counter"}:
             raise ValueError("unknown UI step field")
         if step["action"] in {"tap", "assert", "text"}:
             selector = step.get("selector")
@@ -128,6 +128,13 @@ def validate_steps(steps: list[dict]) -> None:
             text = step.get("text")
             if not isinstance(text, str) or not 1 <= len(text) <= 200 or any(ord(c) < 32 or ord(c) > 126 or c == '%' for c in text):
                 raise ValueError("text supports 1..200 printable ASCII characters excluding %")
+        if "counter" in step:
+            counter = step["counter"]
+            if (step["action"] == "assert" or not isinstance(counter, dict)
+                    or set(counter) != {"resource_id", "before"}
+                    or not isinstance(counter["resource_id"], str) or not counter["resource_id"]
+                    or type(counter["before"]) is not int or not 0 <= counter["before"] < 10**18 - 1):
+                raise ValueError("invalid UI counter expectation")
         expected = step.get("expected_hierarchy_sha256")
         if expected is not None and (not isinstance(expected, str) or not re.fullmatch("[a-f0-9]{64}", expected)):
             raise ValueError("invalid expected hierarchy fingerprint")
@@ -147,6 +154,7 @@ def replay_ui_steps(session_id: str, steps: list[dict], execute: bool = False, c
                 "device_preconditions_checked": False}
     record, folder = workflow_artifacts.create(session_id, "ui_replay")
     record.update(ok=False, executed=True, steps=steps, receipts=[])
+    checkpoint = None
     for index, step in enumerate(steps):
         receipt = {"index": index, "action": step["action"], "input_sent": False, "input_attempted": False}
         record["receipts"].append(receipt)
@@ -154,8 +162,11 @@ def replay_ui_steps(session_id: str, steps: list[dict], execute: bool = False, c
         if capture_events:
             try: cursor = client.get_recent(limit=0)
             except Exception as exc: receipt["event_capture_error"] = safe_error(exc)
+        leased = False
         stage = "before_snapshot"
         try:
+            bound = device.client._serial
+            before_instance = _main_instance(state["package"]) if bound else None
             before, _, _ = snapshot(state["package"])
             if not workflow_artifacts.write_json(record, folder, f"{index:02d}-before.json", before):
                 raise ValueError("before snapshot exceeds session attachment budget")
@@ -163,6 +174,23 @@ def replay_ui_steps(session_id: str, steps: list[dict], execute: bool = False, c
             stage = "precondition"
             if step.get("expected_hierarchy_sha256", before["hierarchy_sha256"]) != before["hierarchy_sha256"]:
                 raise ValueError("UI precondition changed; action not sent")
+            serial = before.get("serial")
+            if bound or serial or checkpoint or step.get("counter"):
+                from .ui_checkpoint import ReplayCheckpoint
+                if not serial or serial != device.client._serial:
+                    raise ValueError("replay device changed")
+                instance = _main_instance(state["package"])
+                if bound and (bound != serial or before_instance != instance):
+                    raise ValueError("replay target changed during snapshot")
+                if checkpoint is None:
+                    checkpoint = ReplayCheckpoint(state, record, steps, serial, instance)
+                if step.get("counter"):
+                    counter = step["counter"]
+                    from .workflow_artifacts import counter_value
+                    if counter_value(before["nodes"], state["package"], counter["resource_id"]) != counter["before"]:
+                        raise ValueError("counter baseline changed")
+                checkpoint.begin(serial, instance)
+                leased = True
             action = step["action"]
             if action in {"tap", "text", "assert"}:
                 node = select_node(before, step["selector"], state["package"])
@@ -186,9 +214,18 @@ def replay_ui_steps(session_id: str, steps: list[dict], execute: bool = False, c
             receipt["input_sent"] = action != "assert"
             stage = "after_snapshot"
             after, _, _ = snapshot(state["package"])
+            if leased and (after.get("serial") != serial or device.client._serial != serial
+                           or _main_instance(state["package"]) != instance):
+                raise ValueError("replay target changed during input")
             if not workflow_artifacts.write_json(record, folder, f"{index:02d}-after.json", after):
                 raise ValueError("after snapshot exceeds session attachment budget")
             receipt.update(ok=True, after_sha256=after["hierarchy_sha256"], business_result_verified=False)
+            if step.get("counter"):
+                observed = counter_value(after["nodes"], state["package"], counter["resource_id"])
+                receipt["observed_counter"] = observed
+                if observed != counter["before"] + 1:
+                    raise ValueError("counter did not advance exactly once")
+                receipt["business_result_verified"] = True
         except Exception as exc:
             attempted = receipt["input_attempted"]
             timeout = isinstance(exc, TimeoutError) or "timeout" in str(exc).lower()
@@ -196,6 +233,17 @@ def replay_ui_steps(session_id: str, steps: list[dict], execute: bool = False, c
                            error_code="INPUT_CONFIRMATION_TIMEOUT" if attempted and timeout else "UI_STEP_FAILED",
                            effect_unknown=attempted, retryable=False)
         finally:
+            if leased:
+                try:
+                    checkpoint.finish(receipt)
+                except Exception as exc:
+                    receipt.update(ok=False, effect_unknown=receipt["input_attempted"],
+                                   checkpoint_error=safe_error(exc), retryable=False)
+            elif checkpoint and checkpoint.task["state"] == "ready":
+                try:
+                    checkpoint.update("cancel" if not checkpoint.task["cursor"] else "pause")
+                except ValueError as exc:
+                    receipt["checkpoint_error"] = safe_error(exc)
             if cursor is not None:
                 try:
                     window = client.get_recent(limit=2000, since_seq=cursor["latest_seq"], stream_id=cursor.get("stream_id", ""))
@@ -209,7 +257,8 @@ def replay_ui_steps(session_id: str, steps: list[dict], execute: bool = False, c
                 except Exception as exc: receipt["event_capture_error"] = safe_error(exc)
         if not receipt["ok"]: break
     record["ok"] = len(record["receipts"]) == len(steps) and all(r["ok"] for r in record["receipts"])
-    record["business_result_verified"] = False
+    inputs = [r for r in record["receipts"] if r["input_attempted"]]
+    record["business_result_verified"] = bool(inputs) and all(r.get("business_result_verified") for r in inputs)
     return workflow_artifacts.finish(record, folder)
 
 

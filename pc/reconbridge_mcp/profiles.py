@@ -2,7 +2,7 @@
 import os
 from .sdk import analyze, capabilities, compare
 
-LITE = set("""task_checkpoint project_history index_session capability_inventory review_session compare_reports device_status list_packages
+LITE = set("""task_overview task_checkpoint project_history index_session capability_inventory review_session compare_reports device_status list_packages
 toolchain_status list_artifacts investigation_status diagnose_target event_stream_status
 preview_report export_investigation_report""".split())
 STANDARD = LITE | set("""sampling_queue analyze_apk_metadata android_tool_status capture_ui capture_perfetto
@@ -39,11 +39,22 @@ def configure(mcp):
         return Journal(settings.workdir / ".studio")
 
     @mcp.tool()
+    def task_overview(project: str, device: str) -> dict:
+        """Inspect both local queues, unresolved effects, deadlines and pending cleanup."""
+        store = journal()
+        from .monitor import history
+        return {"tasks": store.overview(project, device), "resources": history(store, project, device)}
+
+    @mcp.tool()
     def task_checkpoint(project: str, device: str, package: str, instance: str, action: str,
                         task_id: str | None = None, payload: dict | None = None) -> dict:
         """Record a local task checkpoint or list a queue. Never dispatches device commands."""
         from .reports import redact
         store = journal()
+        if action == "finish" and (payload or {}).get("receipt", {}).get("verified"):
+            task = store.task(project, device, package, instance, "get", task_id)
+            if task["state"] == "verify" and task["steps"][task["cursor"]].get("counter"):
+                raise ValueError("counter requires snapshot or manual resolution")
         if action == "verify_snapshot":
             import re
             from .reports import preview_report
@@ -61,6 +72,13 @@ def configure(mcp):
             if len(snapshots) != 1:
                 raise ValueError("unique successful snapshot required")
             payload = {"revision": params["revision"], "snapshot": snapshots[0]}
+            task = store.task(project, device, package, instance, "get", task_id)
+            if task["state"] != "verify":
+                raise ValueError("no pending verification")
+            counter = task["steps"][task["cursor"]].get("counter")
+            if counter:
+                from .workflow_artifacts import read_counter
+                payload["observed_counter"] = read_counter(snapshots[0], counter["resource_id"])
         return {"result": store.task(project, device, package, instance, action, task_id, redact(payload))}
 
     @mcp.tool()

@@ -11,7 +11,7 @@ import subprocess
 import threading
 import time
 
-from .journal import Journal
+from .journal import DeviceBusy, Journal
 from . import performance
 
 
@@ -239,6 +239,8 @@ class Queue:
                 while job["state"] == "ready" and not stop.is_set():
                     try:
                         job = self._step(job, stop)
+                    except DeviceBusy:
+                        return {"device_id": device, "state": "busy", "jobs": completed}
                     except ValueError:
                         newer = self.current(job)
                         if newer["revision"] == job["revision"]:
