@@ -28,7 +28,7 @@ class Journal:
 
     def annotate(self, report, metadata):
         """Append analyst-supplied context separately from the immutable session."""
-        allowed = set(ENV) | {"project_id", "version", "device_type", "transport", "components",
+        allowed = set(ENV) | {"project_id", "version", "clock_anchors", "scenario_refs", "device_type", "transport", "components",
                               "process_instance_id", "report_ref", "pending", "retention_days",
                               "runs", "conclusions", "apk", "attachment_budget_bytes"}
         if set(metadata) - allowed:

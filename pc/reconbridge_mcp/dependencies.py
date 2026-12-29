@@ -102,3 +102,30 @@ def compare_graphs(before, after, *, package_changed=False):
 def attach(doc, graph):
     doc["dependency_graph"] = deepcopy(validate(graph))
     return doc
+
+
+def packaged_evidence(graph, apk):
+    """A missing marker cannot distinguish shrinking from omitted metadata."""
+    if not graph or not apk or "maven_markers" not in apk:
+        return None
+    inventory_by_name = inventory(graph)
+    observed = defaultdict(set)
+    invalid = []
+    for path, marker in apk["maven_markers"].items():
+        if marker is None:
+            invalid.append(path)
+        elif isinstance(marker, dict) and _text(marker.get("name")) and _text(marker.get("version")):
+            observed[marker["name"]].add(marker["version"])
+        else:
+            raise ValueError("invalid APK component marker")
+    result = {"matched": [], "version_mismatch": {}, "unconfirmed": [], "apk_only": [],
+              "invalid_markers": sorted(invalid), "resolution_complete": not graph["issues"]}
+    for name, item in inventory_by_name.items():
+        if not observed.get(name):
+            result["unconfirmed"].append(name)
+        elif set(item["versions"]) == observed[name]:
+            result["matched"].append(name)
+        else:
+            result["version_mismatch"][name] = {"resolved": item["versions"], "packaged": sorted(observed[name])}
+    result["apk_only"] = sorted(observed.keys() - inventory_by_name.keys())
+    return result

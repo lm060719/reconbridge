@@ -65,7 +65,12 @@ def build(output):
             scenarios, "--html", "--out", scenario_page)
         if "参数有变化的共同方法 1 个" not in scenario_page.read_text("utf-8"):
             raise RuntimeError("missing scenario comparison")
-        files = [scenario_page, scenarios, dependency_page, *graphs, candidate, page, dashboard, comparison, visual, scheduling, samples / "scheduling.json", samples / "gap.json", samples / "complete.json"]
+        live = work / "interactive.html"
+        run(samples / "complete.json", "--include", samples / "gap.json", "--include",
+            samples / "scheduling.json", "--interactive", "--out", live)
+        if "script-src 'sha256-" not in live.read_text("utf-8"):
+            raise RuntimeError("missing interactive Studio")
+        files = [live, scenario_page, scenarios, dependency_page, *graphs, candidate, page, dashboard, comparison, visual, scheduling, samples / "scheduling.json", samples / "gap.json", samples / "complete.json"]
         manifest = {"schema_version": 2, "python": sys.version.split()[0], "device_tests": "deferred",
                     "files": {}}
         for file in files:

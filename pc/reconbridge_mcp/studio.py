@@ -1,11 +1,11 @@
-"""Generate a standalone, script-free read-only Studio snapshot."""
+"""Generate read-only Studio snapshots, script-free by default."""
 import argparse
 import html
 import json
 import hashlib
 import zipfile
 from pathlib import Path
-from .review import review, compare, migrate, METRICS
+from .review import review, compare, migrate, METRICS, calibrated_timeline
 from . import dependencies, scenario_review
 
 
@@ -177,6 +177,10 @@ def render(report):
         page.append("<section>采样 RSS 峰值（MiB）" + raw(data["sampled_peak_rss"]) + "</section>")
     heading(4)
     page.append(_dependency_section(data.get("dependency_graph")))
+    if data.get("packaged_evidence"):
+        page.append("<details><summary>Gradle 与 APK 内 Maven 标记核对</summary>"
+                    "<p>缺少标记不能证明依赖被裁剪。版本冲突需要核对构建产物。</p>"
+                    + raw(data["packaged_evidence"]) + "</details>")
     page.append("<ul>" + "".join(links) + "</ul>")
     page.append("<section><b>性能中位数</b>")
     available = [(key, v) for key, v in data["performance"].items() if v["n"]]
@@ -247,6 +251,8 @@ def _scenario_section(result):
             parts.append(f"<p>{label}无法比较 · {esc(item['reason'])}</p>")
             continue
         c = item["counts"]
+        parts.append("<small>" + ("已匹配双方会话记录" if item.get("binding") == "matched_session_refs"
+                                 else "归属仅由差分文件声明") + "</small>")
         parts.append(f'<p><b>{label}</b>　{esc(item["scenarios"][0])} → {esc(item["scenarios"][1])}<br>'
                      f'仅基线 {c["only_in_a"]}　仅候选 {c["only_in_b"]}　共同 {c[shared]}<br>')
         if kind == "methods":
@@ -273,7 +279,13 @@ def render_comparison(before, after, scenario_diffs=None):
     differences = diff["environment_changes_or_missing"]
     if differences:
         page.append("<section><strong>环境不同或信息不全，已暂停计算差值。</strong>" + raw(differences) + "</section>")
+    if any(r.get("incidents") for r in reports):
+        page.append("<section><b>事件日志标记 · 基线 → 候选</b>")
+        for kind, pair in diff["incident_counts"].items():
+            page.append(f"<p>{kind}　" + " → ".join("未提供" if n is None else esc(n) for n in pair) + "</p>")
+        page.append("<small>仅统计所提供日志中的匹配记录，不代表崩溃率。</small></section>")
     page.append(_scenario_section(diff["scenario_changes"]))
+    page.append(_calibrated(reports, "ab"))
     page.append('<h2 id="metrics">性能中位数</h2><p>差值为候选减去基线。两侧各需至少 3 个有效样本。'
                 '条形长度仅在同一指标内比较。</p><div class="grid">')
     displayed = 0
@@ -307,6 +319,8 @@ def render_comparison(before, after, scenario_diffs=None):
     if not displayed:
         page.append("<section>双方均无可计算的性能样本。</section>")
     page.append('</div><h2 id="static">安装包变化</h2>')
+    if diff["apk_bytes_delta"] is not None:
+        page.append(f'<section>安装包体积变化　{diff["apk_bytes_delta"]:+,} 字节</section>')
     page.append(_dependency_delta(diff["dependency_changes"]))
     if not any(r["apk"] for r in reports):
         page.append("<section>未提供安装包数据。</section>")
@@ -317,6 +331,29 @@ def render_comparison(before, after, scenario_diffs=None):
     for prefix, doc in (("a", before), ("b", after)):
         page.append(f'<hr><a id="{prefix}" href="#top">↑ 返回版本对比</a>' + _embedded(doc, prefix))
     return "".join(page) + "</body></html>"
+
+
+def _calibrated(reports, prefixes):
+    points = calibrated_timeline(reports)
+    if not points:
+        return ""
+    parts = ["<h2>校准时间线</h2><section>以首条记录为起点，显示锚点估算时间和声明误差。"
+             "误差区间重叠时无法确定先后。未校准事件保留在各会话分轨。<ol>"]
+    visible = []
+    for report in reports:
+        indices = set()
+        for track in report["tracks"]:
+            indices.update(r["index"] for r in track["rows"][:2000-len(indices)])
+        visible.append(indices)
+    for point in points[:2000]:
+        i = point["report"]
+        delta = (point["unix_ns"] - points[0]["unix_ns"]) / 1e6
+        label = f'{delta:.3f} ± {point["uncertainty_ns"]/1e6:.3f} ms　{esc(point["device_id"])} · {esc(point["kind"])}'
+        if point["index"] in visible[i]:
+            label = f'<a href="#{prefixes[i]}-r{point["index"]}">{label}</a>'
+        parts.append("<li>" + label + "</li>")
+    parts.append(f"</ol>显示 {min(len(points), 2000)} / {len(points)} 条</section>")
+    return "".join(parts)
 
 
 def dashboard(documents):
@@ -336,6 +373,7 @@ def dashboard(documents):
                      f'<a href="#s{i}-p2">时间线</a> · <a href="#s{i}-p4">回执</a></section>')
         content = _embedded(doc, f"s{i}")
         pages.append(f'<hr><a id="s{i}" href="#home">↑ 返回会话列表</a>' + content)
+    cards.append(_calibrated([data for data, _ in sessions], [f"s{i}" for i in range(len(sessions))]))
     return HEADER + f'<h1 id="home">会话总览 · {len(cards)}</h1>' + "".join(cards + pages) + "</body></html>"
 
 
@@ -401,6 +439,84 @@ def load_report(path):
     return doc
 
 
+def interactive(page):
+    """Enable local UI with a hash-pinned script. No network access."""
+    import base64
+    script = r"""
+const q = document.querySelector("#find"), errors = document.querySelector("#issues");
+const rows = [...document.querySelectorAll("article details[id]")];
+const items = rows.map(row => [row, row.textContent.toLowerCase(), !!row.querySelector("strong")]);
+function filter() {
+  const key = q.value.trim().toLowerCase();
+  let count = 0;
+  for (const [row, text, issue] of items) {
+    row.hidden = (errors.checked && !issue) || !text.includes(key);
+    if (!row.hidden) count++;
+  }
+  for (const track of document.querySelectorAll("article")) {
+    if (track.querySelector("details[id]")) track.hidden = !track.querySelector("details[id]:not([hidden])");
+  }
+  document.querySelector("#matches").textContent = count + " / " + rows.length + " 条记录";
+}
+q.oninput = errors.onchange = filter;
+document.querySelector("#reset").onclick = () => { q.value = ""; errors.checked = false; filter(); };
+function reveal() {
+  const row = document.getElementById(location.hash.slice(1));
+  if (row && rows.includes(row)) {
+    if (row.hidden) document.querySelector("#reset").click();
+    row.open = true;
+    row.scrollIntoView();
+  }
+}
+window.addEventListener("hashchange", reveal);
+filter(); reveal();
+const live = document.querySelector("#live"), statusLine = document.querySelector("#liveStatus");
+let generation = 0;
+live.onclick = async () => {
+  const id = ++generation;
+  if (live.dataset.active) {
+    delete live.dataset.active; live.textContent = "读取监控日志"; statusLine.textContent = "已停止"; return;
+  }
+  try {
+    const [handle] = await window.showOpenFilePicker({multiple:false});
+    if (id !== generation) return;
+    live.dataset.active = "1"; live.textContent = "停止刷新";
+    async function refresh() {
+      if (generation !== id) return;
+      try {
+        const file = await handle.getFile();
+        const bytes = await file.slice(-262144).arrayBuffer();
+        const tail = new TextDecoder(new Uint8Array(bytes)[1] === 0 || new Uint8Array(bytes)[0] === 255
+          ? "utf-16le" : "utf-8").decode(bytes);
+        if (generation !== id) return;
+        const lines = tail.trim().split(/\r?\n/);
+        const row = JSON.parse(lines[lines.length-1]);
+        if (!row.service_instance_id || !row.device || !Number.isFinite(row.at)) throw Error();
+        const stamp = new Date(row.at * 1000).toLocaleTimeString();
+        const rss = Number.isFinite(row.rss_bytes) ? (row.rss_bytes / 1048576).toFixed(1) : "—";
+        statusLine.textContent = [stamp, row.device, row.phase, "RSS " + rss + " MiB",
+          "CPU " + (row.cpu_pct ?? "—") + "%", "排队 " + (row.queued ?? "—"),
+          "丢弃 " + (row.subscriber_dropped_total ?? "—"), row.gap || ""].join("　");
+      } catch { if (generation === id) statusLine.textContent = "未读到完整的监控记录，等待刷新"; }
+      if (generation === id) setTimeout(refresh, 2000);
+    }
+    refresh();
+  } catch { statusLine.textContent = "未选择文件或浏览器不支持本地文件访问"; }
+};
+"""
+    digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+    controls = """<section aria-label="时间线筛选"><label>查找事件或回执
+<input id="find" type="search" placeholder="关键词、线程或事件编号"></label>
+<label><input id="issues" type="checkbox"> 仅失败或未解析</label>
+<button id="reset">重置</button> <output id="matches"></output>
+<hr><button id="live">读取监控日志</button> <output id="liveStatus">选择本地 JSONL，每 2 秒更新最新一条</output></section>"""
+    return (page.replace("default-src 'none';", f"default-src 'none';script-src 'sha256-{digest}';", 1)
+            .replace("</style>", "input,button{font:inherit;padding:.35em;border:1px solid #789;border-radius:5px}"
+                     "button{background:#00665f;color:white;cursor:pointer}input[type=search]{max-width:100%}</style>", 1)
+            .replace("<body>", "<body>" + controls, 1)
+            .replace("</body>", "<script>" + script + "</script></body>", 1))
+
+
 def main(args):
     parser = argparse.ArgumentParser()
     parser.add_argument("report", type=Path)
@@ -413,19 +529,24 @@ def main(args):
     parser.add_argument("--compare-apk", type=Path)
     parser.add_argument("--aapt2", type=Path)
     parser.add_argument("--event-log", type=Path)
+    parser.add_argument("--compare-event-log", type=Path)
     parser.add_argument("--trace", type=Path, action="append", default=[])
     parser.add_argument("--pid", type=int, action="append", default=[])
     parser.add_argument("--compare-trace", type=Path, action="append", default=[])
     parser.add_argument("--compare-pid", type=int, action="append", default=[])
     parser.add_argument("--html", action="store_true")
+    parser.add_argument("--interactive", action="store_true", help="interactive HTML with local log viewer")
     parser.add_argument("--out", required=True, type=Path)
     opts = parser.parse_args(args)
+    opts.html = opts.html or opts.interactive
     if opts.include and (not opts.html or opts.compare or len(opts.include) > 31):
         parser.error("--include requires --html and at most 31 additional reports")
     if opts.scenario_diffs and not opts.compare:
         parser.error("--scenario-diffs requires --compare")
     if opts.compare_dependencies and not opts.compare:
         parser.error("--compare-dependencies requires --compare")
+    if opts.compare_event_log and not opts.compare:
+        parser.error("--compare-event-log requires --compare")
     if opts.compare_apk and not opts.compare:
         parser.error("--compare-apk requires --compare")
     if (opts.apk or opts.compare_apk) and not opts.aapt2:
@@ -460,6 +581,9 @@ def main(args):
             dependencies.attach(other, dependencies.load_graph(opts.compare_dependencies))
         if opts.compare_apk:
             add_apk(other, opts.compare_apk, opts.aapt2)
+        if opts.compare_event_log:
+            from .imports import incident_summary
+            other["incidents"] = incident_summary(opts.compare_event_log, other["session"].get("package"))
         for path, pid in zip(opts.compare_trace, opts.compare_pid):
             add_trace(other, path, pid)
         scenarios = scenario_review.load_diffs(opts.scenario_diffs) if opts.scenario_diffs else None
@@ -468,5 +592,7 @@ def main(args):
         result = dashboard([doc] + [load_report(p) for p in opts.include])
     else:
         result = render(doc) if opts.html else review(doc)
-    with opts.out.open("x", encoding="utf-8") as out:
+    if opts.interactive:
+        result = interactive(result)
+    with opts.out.open("x", encoding="utf-8", newline="\n") as out:
         out.write(result if opts.html else json.dumps(result, ensure_ascii=False, indent=2))

@@ -247,7 +247,17 @@ def test_zstd_integrity_and_shared_limit(tmp_path, monkeypatch):
     trace.packet.add(zstd_compressed_packets=compressed)
     run = analyze(tmp_path, trace)["runs"][0]
     assert run["main_wakeup_max_ms"] == 4 and run["dropped_surface_frames"] == 1
-    for bad in (compressed[:-1], compressed + compressed, b"invalid", zstd.compress(trace.SerializeToString())):
+    nested = trace
+    for level in range(2, 6):
+        wrapper = Trace()
+        wrapper.packet.add(compressed_packets=zlib.compress(nested.SerializeToString()))
+        nested = wrapper
+        doc = analyze(tmp_path, nested)
+        if level <= 4:
+            assert doc["runs"][0]["main_wakeup_max_ms"] == 4
+        else:
+            assert doc["gaps"]
+    for bad in (compressed[:-1], compressed + compressed, b"invalid"):
         broken = Trace()
         frame(broken, 1)
         broken.packet.add(zstd_compressed_packets=bad)

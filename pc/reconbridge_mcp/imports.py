@@ -19,6 +19,8 @@ def apk_metadata(path, aapt2):
     if path.stat().st_size > 2**30:
         raise ValueError("APK exceeds 1 GiB")
     info = {"bytes": path.stat().st_size, "resources": {}, "dependencies": {}}
+    info.update(embedded={}, maven_markers={})
+    marker_budget = 4 * 1024 * 1024
     with zipfile.ZipFile(path) as apk:
         members = apk.infolist()
         if len(members) > 50000 or len({m.filename for m in members}) != len(members):
@@ -34,13 +36,34 @@ def apk_metadata(path, aapt2):
             elif (key.startswith("lib/") and key.endswith(".so")) or (
                     key.startswith("META-INF/") and key.endswith((".version", "/pom.properties"))):
                 group = "dependencies"
+            elif (key.startswith(("assets/", "res/raw/")) or key.endswith((".jar", ".aar", ".dex", ".so", ".apk"))):
+                group = "embedded"
             else:
                 continue
+            if key.startswith("META-INF/maven/") and key.endswith("/pom.properties"):
+                parts = key.split("/")
+                if len(parts) != 5 or member.file_size > min(65536, marker_budget):
+                    info["maven_markers"][key] = None
+                else:
+                    marker_budget -= member.file_size
+                    props = {}
+                    for line in apk.read(member).decode("latin1").splitlines():
+                        name, _, value = line.partition("=")
+                        name = name.strip()
+                        if name in ("groupId", "artifactId", "version"):
+                            props[name] = None if name in props else value.strip()
+                    valid = (props.get("groupId") == parts[2] and props.get("artifactId") == parts[3]
+                             and all(re.fullmatch(r"[A-Za-z0-9_.+-]{1,256}", x or "")
+                                     for x in (parts[2], parts[3], props.get("version"))))
+                    info["maven_markers"][key] = ({"name": ":".join(parts[2:4]), "version": props["version"]}
+                                                  if valid else None)
             h = hashlib.sha256()
             with apk.open(member) as f:
                 for chunk in iter(lambda: f.read(65536), b""):
                     h.update(chunk)
             info[group][key] = h.hexdigest()
+            if key.startswith("res/raw/"):
+                info["embedded"][key] = h.hexdigest()
 
     def dump(*args):
         result = subprocess.run([str(binary), "dump", *args, str(path)], capture_output=True,
@@ -86,11 +109,12 @@ def _zstd_frame(data, limit):
     return raw, decoder.eof, decoder.unused_data
 
 
-def _trace_packets(trace, issues):
-    """Expand one level only. Share the output budget across both codecs."""
+def _trace_packets(trace, issues, depth=0, budget=None):
+    """Share one expansion budget across siblings, nesting levels and codecs."""
     from google.protobuf.message import DecodeError
 
-    remaining = MAX_TRACE
+    if budget is None:
+        budget = [MAX_TRACE]
     for packet in trace.packet:
         zstandard = packet.HasField("zstd_compressed_packets")
         if not zstandard and not packet.HasField("compressed_packets"):
@@ -98,6 +122,10 @@ def _trace_packets(trace, issues):
             continue
         if packet.previous_packet_dropped:
             issues["producer reported packet loss"] += 1
+        if depth >= 4:
+            issues["compressed packets not decoded"] += 1
+            continue
+        remaining = budget[0]
         try:
             if zstandard:
                 raw, eof, unused = _zstd_frame(packet.zstd_compressed_packets, remaining)
@@ -105,17 +133,14 @@ def _trace_packets(trace, issues):
                 decoder = zlib.decompressobj()
                 raw = decoder.decompress(packet.compressed_packets, remaining + 1)
                 eof, unused = decoder.eof, decoder.unused_data
-            remaining -= len(raw)
-            if remaining < 0:
+            budget[0] -= len(raw)
+            if budget[0] < 0:
                 raise ValueError("expanded trace exceeds 64 MiB")
             if not eof or unused:
                 issues["compressed packets not decoded"] += 1
                 continue
-            for child in type(trace).FromString(raw).packet:
-                if child.HasField("compressed_packets") or child.HasField("zstd_compressed_packets"):
-                    issues["compressed packets not decoded"] += 1
-                else:
-                    yield child
+            nested = type(trace).FromString(raw)
+            yield from _trace_packets(nested, issues, depth + 1, budget)
         except ImportError:
             issues["Zstandard decoder unavailable"] += 1
         except (zlib.error, DecodeError):

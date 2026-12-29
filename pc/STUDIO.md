@@ -83,7 +83,7 @@ python $studio report.json --trace sample.perfetto-trace --pid 1234 --event-log 
 
 - --include 可重复，单页上限 32 个会话。先按更新时间、缺失时按创建时间排序。打包样页见 dist/studio-offline/sessions.html。
 - $sdkAapt2 指向可信的 Android SDK Build Tools 中的 aapt2 可执行文件。比较 APK 包名和可用版本信息后，读取 Manifest、权限、资源及打包的原生库和版本标记。资源与依赖按文件散列比较，无法还原完整 Gradle 依赖树。不要从输入报告加载可执行文件。
-- --trace 限制 64 MiB 和 5 万条事件。只导入指定 PID 下支持的 TrackEvent、进程 RSS 和部分 ftrace 标记。以最近的 ClockSnapshot 计算 boot_ns，保留原始时间与偏移波动，不将波动当作误差上界。无锚点时不推断跨时钟关系。PID 复用仍应人工核对。支持一层 DEFLATE 或单帧 Zstandard，两者共享 64 MiB 展开上限。Python 3.14 以前需安装 backports.zstd。嵌套、截断、多帧拼接或缺少解码器会记录缺口，停用该轨迹的帧和调度汇总。峰值仅指已观察样本。
+- --trace 限制 64 MiB 和 5 万条事件。只导入指定 PID 下支持的 TrackEvent、进程 RSS 和部分 ftrace 标记。以最近的 ClockSnapshot 计算 boot_ns，保留原始时间与偏移波动，不将波动当作误差上界。无锚点时不推断跨时钟关系。PID 复用仍应人工核对。支持最多四层 DEFLATE 或单帧 Zstandard 混合嵌套，所有层及同级压缩块共享 64 MiB 展开上限。Python 3.14 以前需安装 backports.zstd。嵌套超过四层、截断、多帧拼接或缺少解码器会记录缺口，停用该轨迹的帧和调度汇总。峰值仅指已观察样本。
 - --event-log 最多读取 4 MiB 的本地 Android events 文本，仅保留与包名及其子进程匹配的 am_crash、am_anr 类型、行号、PID 和汇总数。最多展示 100 条。缺少标记不能证明未发生异常。原始日志、堆栈和异常消息不会随摘要输出。
 
 ## 任务核实和资源限制
@@ -175,7 +175,7 @@ python $studio old.json --trace old.trace --pid 1234 --compare new.json --compar
 
 ```powershell
 python scripts/package_sdk.py
-python -m pip install --no-index dist/review-sdk/reconbridge_sdk-0.3.0-py3-none-any.whl
+python -m pip install --no-index dist/review-sdk/reconbridge_sdk-0.4.0-py3-none-any.whl
 ```
 
 ```python
@@ -189,7 +189,7 @@ with open("sdk-diff.html", "x", encoding="utf-8") as page:
     page.write(sdk.render_comparison(before, after))
 ```
 
-sdk.with_trace(report, path, pid) 返回包含轨迹的新副本。原始轨迹解析需要可选的 trace 依赖，版本见 pc/requirements-studio.txt。sdk.analyze、sdk.migrate、sdk.dashboard、sdk.render 与 Studio 共用实现。sdk.ReviewPlugins 支持声明输入字段的本地回调。安装后也可以用 python -m reconbridge_sdk 运行相同的离线命令行。版本号 0.3.0 仅指这套 Python 预览接口。
+sdk.with_trace(report, path, pid) 返回包含轨迹的新副本。原始轨迹解析需要可选的 trace 依赖，版本见 pc/requirements-studio.txt。sdk.analyze、sdk.migrate、sdk.dashboard、sdk.render 与 Studio 共用实现。sdk.ReviewPlugins 支持声明输入字段的本地回调。安装后也可以用 python -m reconbridge_sdk 运行相同的离线命令行。版本号 0.4.0 仅指这套 Python 预览接口。
 
 ## 比较两个版本的 Gradle 依赖
 
@@ -226,7 +226,7 @@ python dist/studio-offline/reconbridge-studio.pyz "$s/complete.json" --compare "
 
 - before 和 after 分别填写基线和候选会话的 session_id、version、package、script 与 case_id 字符串。两侧的 methods 和 graph 分别填写对应差分中的 a 和 b 场景名称。确认各自采集完整后将对应的 methods_complete 或 graph_complete 设为 true。附件缺失与独立场景是否完整需要分别核对。
 - 会话绑定或设备环境检查失败时暂停场景比较。单类记录缺失、来源报错、顺序不匹配或调用图范围不一致时，另一类有效统计仍保留。查看 scenario_changes 获取状态、计数和阻塞原因。未提供的类型不会计为零。
-- 差分输入可能包含参数原文，请保存在受控目录。输出仅保留场景名称、汇总计数和状态，原会话本身仍可能含敏感信息。场景与版本的关联由提供者声明，旧差分无法独立证明归属。两个版本的命中次数或覆盖差异不能单独证明性能变化的原因。
+- 差分输入可能包含参数原文，请保存在受控目录。输出仅保留场景名称、汇总计数和状态，原会话本身仍可能含敏感信息。无会话引用的旧差分只能依赖提供者声明。两个版本的命中次数或覆盖差异不能单独证明性能变化的原因。
 
 ## 服务资源与任务恢复
 
@@ -245,3 +245,26 @@ task_overview(project, device) 同时列出普通任务与采样任务的进度�
 - task_checkpoint 的 recover 适用于确认原执行者已经退出的普通任务。中断读取转为暂停，预算或时间已耗尽时过期。已完成回执保留，未核实的操作不会自动重发。采样工作进程退出后的恢复仍通过 --jobs run 的设备锁处理。
 - cancel 保留 effects 与 cleanup。finish 可用 receipt.pending_cleanup 补充资源名称。cleanup_done 需 resource 与 evidence_ref，记录实际回收证据，不删除原始文件。resolve 需 confirmed 为 true、布尔值 applied 及 evidence_ref。已取消任务补记核实结果后仍保持取消。
 - replay_ui_steps 在有设备序列号时记录任务编号、设备和进程，执行前写入检查点。普通回执只确认输入和快照。若要核实计数，在输入步骤或手工任务步骤中加入 `"counter":{"resource_id":"org.demo:id/count","before":0}`。要求目标包内唯一、非密码的十进制计数节点。初值不符时不发送输入，操作后仅恰好增加一次才确认。若超时，使用绑定进程的新 capture_ui 快照和 verify_snapshot。系统检查采集时间、实例、文件散列及节点，无法核实时保留 verify。界面计数无法证明后台交易已提交。
+
+## 交互工作台与跨版本核对
+
+从仓库根目录运行下列示例，或直接打开 dist/studio-offline/interactive.html。默认 --html 导出仍无脚本。--interactive 会生成带固定脚本散列的本地 HTML，不启动服务器。SDK 也可用 sdk.interactive 包装自身生成的页面。
+
+```powershell
+$s = "pc/samples/studio"
+python dist/studio-offline/reconbridge-studio.pyz "$s/complete.json" --include "$s/gap.json" --include "$s/scheduling.json" --interactive --out workspace.html
+```
+
+- 输入关键词筛选展开前的事件详情，勾选“仅失败或未解析”可缩小范围。从索引跳转到被隐藏的回执时自动清除筛选。筛选只作用于各会话页面渲染的前 2000 条记录。
+- Chrome 或 Edge 支持本地文件访问时，可选择由 monitor 输出的 JSONL。每两秒读取最后 256 KiB，显示最新一条服务资源记录。点击停止可结束刷新。仅该区域更新，原报告和历史统计保持不变。请使用 UTF-8 或 Windows PowerShell 默认的 UTF-16LE。
+- 多会话或版本比较时，可在 session.clock_anchors 数组中提供下列格式的锚点。每个设备、轨迹只接受一个锚点。以 unix_ns 加事件 boot_ns 与锚点 boot_ns 的差值进行估算。仅纳入 radius_ns 范围内的同设备同轨迹 Perfetto 事件。uncertainty_ns 应由采集者提供，覆盖整个有效区间的时钟偏差和漂移。缺少同步证据时保持分轨。校准不放宽性能比较的同设备要求。
+
+```json
+{"device_id":"deviceA","trace_id":"demo","boot_ns":1000000000,"unix_ns":1800000000000000000,"radius_ns":5000000000,"uncertainty_ns":3000000}
+```
+
+session.scenario_refs 可按 methods 和 graph 分别保存归属记录。每条包含 name、session_id、version、package、case_id、script 及 complete。两侧都与差分匹配后显示 matched_session_refs，若仅一侧提供或内容冲突则暂停该类统计。两侧均未提供时显示 declared。可通过 index_session 的 metadata 补录上述两种字段，补录信息仍需核实来源。
+
+版本比较结果含 apk_bytes_delta、changes.embedded 与 incident_counts。--event-log 和 --compare-event-log 分别导入两份日志。缺失数据保留 null，日志匹配数不能代替崩溃率。项目编号不符或只填写一侧时不计算性能中位数差。
+
+同时提供 Gradle 图与 APK 时，packaged_evidence 按 META-INF/maven 下的 pom.properties 比较已解析版本和包内标记。仅接受路径与 groupId、artifactId 一致的简单属性记录，每份上限 64 KiB，合计 4 MiB。assets、res/raw、DEX 和嵌入归档按文件散列比较，不递归解包。已移除元数据或被合并进 DEX 的库标记为未确认，需要结合构建侧证据判断是否被裁剪。

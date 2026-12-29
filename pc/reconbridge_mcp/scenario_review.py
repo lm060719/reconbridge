@@ -74,6 +74,17 @@ def summarize(bundle, before, after, differences):
     if reasons:
         return {"status": "incomplete", "reasons": sorted(set(reasons))}
     results = {kind: _summarize(kind, bundle[kind], sides) for kind in kinds}
+    for kind, item in results.items():
+        refs = [session.get("scenario_refs", {}).get(kind) for session in (before, after)]
+        if all(ref is None for ref in refs):
+            item["binding"] = "declared"
+            continue
+        if not all(isinstance(ref, dict) and ref.get("name") == side.get(kind)
+                   and all(ref.get(key) == side[key] for key in ("session_id", "version", "case_id", "package", "script"))
+                   and ref.get("complete") is True for ref, side in zip(refs, sides)):
+            results[kind] = {"status": "incomplete", "reason": "session scenario reference mismatch"}
+        else:
+            item["binding"] = "matched_session_refs"
     valid = sum(item["status"] == "compared" for item in results.values())
     status = "compared" if valid == len(kinds) else "partial" if valid else "incomplete"
     return {"status": status, **results}

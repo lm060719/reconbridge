@@ -128,6 +128,42 @@ def aligned_timelines(tracks):
     return result
 
 
+def calibrated_timeline(reports):
+    """Translate only clock-bound Perfetto events, without inferring causality."""
+    points = []
+    for index, data in enumerate(reports):
+        session = data["session"]
+        anchors = session.get("clock_anchors", [])
+        if not anchors:
+            continue
+        if not isinstance(anchors, list) or len(anchors) > 256:
+            raise ValueError("invalid clock anchors")
+        mapping = {}
+        for anchor in anchors:
+            if (not isinstance(anchor, dict) or not anchor.get("device_id")
+                    or anchor["device_id"] != session.get("device_id")
+                    or not isinstance(anchor.get("trace_id"), str) or not anchor["trace_id"]
+                    or anchor["trace_id"] in mapping
+                    or any(type(anchor.get(k)) is not int or not 0 <= anchor[k] < 2**63
+                           for k in ("boot_ns", "unix_ns", "uncertainty_ns", "radius_ns"))):
+                raise ValueError("invalid or ambiguous clock anchor")
+            mapping[anchor["trace_id"]] = anchor
+        for track in data["tracks"]:
+            if track["track"][1] != session["device_id"]:
+                continue
+            for row in track["rows"]:
+                anchor = mapping.get(row.get("trace_id"))
+                if not anchor or row.get("source") != "Perfetto" or type(row.get("boot_ns")) is not int:
+                    continue
+                offset = row["boot_ns"] - anchor["boot_ns"]
+                if abs(offset) > anchor["radius_ns"]:
+                    continue
+                points.append(dict(report=index, index=row["index"], device_id=session["device_id"],
+                                   trace_id=row["trace_id"], unix_ns=anchor["unix_ns"] + offset,
+                                   uncertainty_ns=anchor["uncertainty_ns"], kind=row.get("kind")))
+    return sorted(points, key=lambda r: r["unix_ns"])
+
+
 def measured_rounds(doc):
     """Derive intervals only from explicitly paired, same-instance millisecond samples."""
     runs = deepcopy(doc.get("runs", []))
@@ -171,7 +207,10 @@ def performance(runs):
 def compare(before, after, scenario_diffs=None):
     a, b = migrate(before), migrate(after)
     differences = {}
-    for key in ("package", *ENV):
+    fields = ("package", *ENV)
+    if any(d["session"].get("project_id") for d in (a, b)):
+        fields += ("project_id",)
+    for key in fields:
         pair = [d["session"].get(key) for d in (a, b)]
         if not all(pair) or pair[0] != pair[1]:
             differences[key] = pair
@@ -182,7 +221,7 @@ def compare(before, after, scenario_diffs=None):
         if not differences and min(left["n"], right["n"]) >= 3:
             delta[key] = right["median"] - left["median"]
     changes = {}
-    for key in ("resources", "dependencies", "permissions"):
+    for key in ("resources", "dependencies", "embedded", "permissions"):
         left, right = (d.get("apk", {}).get(key) for d in (a, b))
         if isinstance(left, dict) and isinstance(right, dict):
             changes[key] = {"added": sorted(right.keys() - left.keys()),
@@ -195,13 +234,22 @@ def compare(before, after, scenario_diffs=None):
         a.get("dependency_graph"), b.get("dependency_graph"),
         package_changed=bool(packages and all(packages)))
     scenarios = scenario_review.summarize(scenario_diffs, a["session"], b["session"], differences)
-    return {"scenario_changes": scenarios, "dependency_changes": graph_diff, "environment_changes_or_missing": differences, "median_delta": delta, "changes": changes,
-            "static_changes": [k for k in ("bytes", "manifest", "permissions", "resources", "dependencies")
+    sizes = [(d.get("apk") or {}).get("bytes") for d in (a, b)]
+    size_delta = sizes[1] - sizes[0] if all(type(n) is int and n >= 0 for n in sizes) else None
+    incident_counts = {}
+    for kind in ("am_crash", "am_anr"):
+        incident_counts[kind] = [r["incidents"]["counts"].get(kind, 0)
+                                 if isinstance((r.get("incidents") or {}).get("counts"), dict)
+                                 else None for r in reports]
+    return {"calibrated_timeline": calibrated_timeline(reports),
+            "apk_bytes_delta": size_delta, "incident_counts": incident_counts,
+            "scenario_changes": scenarios, "dependency_changes": graph_diff, "environment_changes_or_missing": differences, "median_delta": delta, "changes": changes,
+            "static_changes": [k for k in ("bytes", "manifest", "permissions", "resources", "dependencies", "embedded")
                                if all(k in d.get("apk", {}) for d in (a, b))
                                and a["apk"][k] != b["apk"][k]],
             "versions": [d["session"].get("version") for d in (a, b)],
             "static": {k: [d.get("apk", {}).get(k) for d in (a, b)]
-                       for k in ("bytes", "manifest", "permissions", "resources", "dependencies")},
+                       for k in ("bytes", "manifest", "permissions", "resources", "dependencies", "embedded")},
             "reports": reports}
 
 
@@ -249,6 +297,7 @@ def review(report):
     return {"schema_version": SCHEMA, "session": d["session"], "tracks": tracks,
             "aligned_timelines": aligned_timelines(tracks),
             "sampled_peak_rss": max(rss, key=lambda point: point["rss_mib"], default=None),
+            "packaged_evidence": dependencies.packaged_evidence(d.get("dependency_graph"), d.get("apk")),
             "dependency_graph": d.get("dependency_graph"),
             "apk": d.get("apk"), "incidents": d.get("incidents"),
             "resources": resources,
