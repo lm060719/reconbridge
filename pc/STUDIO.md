@@ -118,3 +118,36 @@ python $studio support-bundle.zip --html --out restored.html
 只有显式提供 --launch-activity 才会在每一轮发起一次启动请求。该操作可能改变页面。不会强制停止进程，也不会清空统计。按系统实际回报的 LaunchState 和 TotalTime 分组，不根据轮次猜测冷、温或热启动。超时、结果不明或进程变化时终止该设备剩余轮次。启动回执不代表页面业务已经完成。
 
 绘制帧数和卡顿帧数取同一主进程、同一统计起点的 gfxinfo 计数差。卡顿比例等于卡顿帧增量除以绘制帧增量。它不代表丢帧数。统计重置、没有新帧或无法解析时，帧指标留空并写入缺口。内存样本来自窗口结束时的 meminfo，单位 MiB。中断前的独立有效数据仍可查看。采样尚未在设备上验证。
+
+## 持久化采样队列
+
+采样任务与手工 task_checkpoint 日志分别保存。工作区相同时，Standard 和 Full 模式的 sampling_queue 工具与 CLI 使用相同的任务和报告。队列仅调度帧计数与内存观察，不接收任意命令、启动 Activity 或提交 UI 输入。
+
+统一真机阶段可从 pc 目录使用 `python -m reconbridge_mcp --jobs`，指定子命令、--project 和 --device。仅 identify 和 run 会查询设备。其余操作读取或写入本地工作目录。
+
+| 子命令 | 参数及行为 |
+| --- | --- |
+| identify | --package 指定自有测试应用。返回主进程 PID 和实例标识。读取权限不足时停止。 |
+| enqueue | --package 与 --instance 绑定目标。--rounds 默认 3，--window 默认 2 秒，--timeout 从入队起默认 600 秒，--retries 默认 1 次额外手动恢复机会。 |
+| list | 查看 task_id、revision、轮次进度、剩余预算及历史回执。 |
+| run | 在前台处理启动时的队列快照。可重复 --device 指定最多 8 台设备，同一设备在该工作区只有一个执行器。新加入的任务留待下一次 run。 |
+| pause、resume、cancel | 均需 --task-id 和最新 --revision。暂停或取消会终止当前本地查询。恢复只将任务标为就绪，再次 run 才继续。 |
+| report | --task-id 选择任务，--out 指向尚不存在的 JSON 文件。省略输出路径时打印到标准输出。可交给 Studio 审阅。 |
+
+MCP 的 action 可取 list、enqueue、pause、resume、cancel、report 和 index。index 将报告摘要写入项目历史。MCP 不会直接触发采样。CLI 和 MCP 都不会在设备断开后自动换机。
+
+每轮前后核对实例与 PID，回执保存路径和 SHA-256。恢复时复用已完成轮次，报告合并前校验散列和环境。执行器异常退出后，再次运行会将遗留的 reading 状态转为暂停，保留已消耗的尝试次数。超时或预算耗尽后不能继续调度。没有提交回执的目录列在 sampling.uncommitted_attempts，存放于工作目录的 .studio/jobs/任务编号/尝试目录 下，供人工复核，不自动删除。即使轮次已结束，出现缺口时 complete 仍为 false。
+
+## 工作流附件配额
+
+调用 index_session 时可以在 metadata 指定 attachment_budget_bytes，例如 67108864 表示 64 MiB。未设置时不额外限制，0 表示不保存工作流附件。新限额从下一次写入开始生效，不会删除现有文件。限额累计 .workflow 下的 UI 快照、回放事件、异步分析及 Perfetto 轨迹，不计 record.json、独立事件流、导出报告或队列目录。独立事件流继续使用 session_bytes。
+
+超限时保存跳过项的名称、请求大小、已用字节和时间。若回放前置快照无法保存，该次输入不会发送。若发送后无法保存，需先核实外部效果。工作流目录缺少最终回执时，预览标记该操作仍在进行或已中断。Perfetto 临时文件清理未获确认时，报告显示待复核路径。
+
+## 主机资源监测
+
+默认运行 scripts/studio_baseline.py 仅依赖标准库。循环模式另需 psutil，本轮使用 7.2.2。从项目根目录运行以下命令可在标准输出获得 JSONL 格式的周期记录。--duration 是总运行秒数，--interval 是周期之间的等待秒数。每个周期都包含五个离线阶段。
+
+```powershell
+python scripts/studio_baseline.py --duration 60 --interval 0.5
+```

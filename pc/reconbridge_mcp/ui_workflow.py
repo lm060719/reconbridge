@@ -85,9 +85,10 @@ def capture_ui(session_id: str, screenshot: bool = True, bind_process: bool = Fa
             if instance != _main_instance(record["package"]):
                 raise ValueError("main process changed during snapshot")
             record["process_instance_id"] = instance
-        (folder / "hierarchy.xml").write_bytes(xml)
-        (folder / "hierarchy.json").write_text(json.dumps(tree, ensure_ascii=False, indent=2), encoding="utf-8")
-        if png is not None: (folder / "screenshot.png").write_bytes(png)
+        workflow_artifacts.write_json(record, folder, "hierarchy.json", tree, indent=2)
+        workflow_artifacts.write(record, folder, "hierarchy.xml", xml)
+        if png is not None:
+            workflow_artifacts.write(record, folder, "screenshot.png", png)
         record.update(ok=True, hierarchy_sha256=tree["hierarchy_sha256"], node_count=tree["node_count"],
                       serial=tree["serial"], atomic_snapshot=False)
     except Exception as exc:
@@ -156,7 +157,8 @@ def replay_ui_steps(session_id: str, steps: list[dict], execute: bool = False, c
         stage = "before_snapshot"
         try:
             before, _, _ = snapshot(state["package"])
-            (folder / f"{index:02d}-before.json").write_text(json.dumps(before, ensure_ascii=False), encoding="utf-8")
+            if not workflow_artifacts.write_json(record, folder, f"{index:02d}-before.json", before):
+                raise ValueError("before snapshot exceeds session attachment budget")
             receipt["before_sha256"] = before["hierarchy_sha256"]
             stage = "precondition"
             if step.get("expected_hierarchy_sha256", before["hierarchy_sha256"]) != before["hierarchy_sha256"]:
@@ -184,7 +186,8 @@ def replay_ui_steps(session_id: str, steps: list[dict], execute: bool = False, c
             receipt["input_sent"] = action != "assert"
             stage = "after_snapshot"
             after, _, _ = snapshot(state["package"])
-            (folder / f"{index:02d}-after.json").write_text(json.dumps(after, ensure_ascii=False), encoding="utf-8")
+            if not workflow_artifacts.write_json(record, folder, f"{index:02d}-after.json", after):
+                raise ValueError("after snapshot exceeds session attachment budget")
             receipt.update(ok=True, after_sha256=after["hierarchy_sha256"], business_result_verified=False)
         except Exception as exc:
             attempted = receipt["input_attempted"]
@@ -201,7 +204,8 @@ def replay_ui_steps(session_id: str, steps: list[dict], execute: bool = False, c
                     receipt["event_integrity"] = event_integrity(window,cursor["latest_seq"],cursor.get("stream_id", ""))
                     window["ui_step_index"] = index
                     window["association"] = "capture window only, not causal proof"
-                    (folder/f"{index:02d}-events.json").write_text(json.dumps(window,ensure_ascii=False),encoding="utf-8")
+                    if not workflow_artifacts.write_json(record, folder, f"{index:02d}-events.json", window):
+                        receipt["event_capture_error"] = "session attachment budget"
                 except Exception as exc: receipt["event_capture_error"] = safe_error(exc)
         if not receipt["ok"]: break
     record["ok"] = len(record["receipts"]) == len(steps) and all(r["ok"] for r in record["receipts"])

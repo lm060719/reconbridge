@@ -5,7 +5,7 @@ from .review import review, compare
 LITE = set("""task_checkpoint project_history index_session capability_inventory review_session compare_reports device_status list_packages
 toolchain_status list_artifacts investigation_status diagnose_target event_stream_status
 preview_report export_investigation_report""".split())
-STANDARD = LITE | set("""analyze_apk_metadata android_tool_status capture_ui capture_perfetto
+STANDARD = LITE | set("""sampling_queue analyze_apk_metadata android_tool_status capture_ui capture_perfetto
 replay_ui_steps correlate_async_events evidence_graph explain_evidence capture_event_window
 diff_scenarios diff_call_graph_scenarios list_scenarios list_call_graph_scenarios""".split())
 
@@ -62,6 +62,30 @@ def configure(mcp):
                 raise ValueError("unique successful snapshot required")
             payload = {"revision": params["revision"], "snapshot": snapshots[0]}
         return {"result": store.task(project, device, package, instance, action, task_id, redact(payload))}
+
+    @mcp.tool()
+    def sampling_queue(project: str, device: str, action: str = "list",
+                       task_id: str | None = None, revision: int | None = None,
+                       package: str | None = None, instance: str | None = None,
+                       rounds: int = 3, window: float = 2.0, timeout: int = 600,
+                       retries: int = 1, case_id: str = "performance") -> dict:
+        """Manage persistent read-only sampling jobs. Device work runs only via CLI --jobs run.
+
+        Actions: list, enqueue, pause, resume, cancel, report, index. Enqueue requires
+        a package and process fingerprint. Control requests require the latest revision.
+        """
+        from .jobs import Queue
+        queue = Queue(settings.workdir / ".studio")
+        if action == "list":
+            return {"jobs": queue.listing(project, device)}
+        if action == "enqueue":
+            if not package or not instance:
+                raise ValueError("package and process instance required")
+            return queue.enqueue(project, device, package, instance, rounds, window, timeout, retries, case_id)
+        if action in {"report", "index"}:
+            report = queue.report(project, device, task_id)
+            return queue.store.index(report) if action == "index" else report
+        return queue.control(project, device, task_id, revision, action)
 
     @mcp.tool()
     def index_session(session_id: str, metadata: dict | None = None) -> dict:

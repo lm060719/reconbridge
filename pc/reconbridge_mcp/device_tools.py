@@ -147,14 +147,19 @@ def capture_perfetto(session_id: str, seconds: int = 10, buffer_mb: int = 8) -> 
         trace = adb_bytes("exec-out", "cat", remote, timeout=30, max_bytes=(buffer_mb + 8) * 1024 * 1024)
         if not trace:
             raise ReconError("Perfetto returned an empty trace")
-        (folder / "trace.perfetto-trace").write_bytes(trace)
+        if not workflow_artifacts.write(record, folder, "trace.perfetto-trace", trace):
+            raise ReconError("trace skipped due to session attachment budget")
         record.update(ok=True, duration_seconds=seconds, buffer_mb=buffer_mb,
                       scope="system trace; not restricted to the target package", decoded=False)
     except Exception as exc:
         record.update(ok=False, error=str(exc)[:1000])
     finally:
-        try: shell("rm", "-f", remote, timeout=10)
-        except Exception: pass
+        try:
+            shell("rm", "-f", remote, timeout=10)
+            record["remote_cleanup"] = "confirmed"
+        except Exception:
+            record["remote_cleanup"] = "unconfirmed"
+            record["pending_cleanup"] = [remote]
     return workflow_artifacts.finish(record, folder)
 
 

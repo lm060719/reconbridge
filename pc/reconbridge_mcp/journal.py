@@ -26,9 +26,12 @@ class Journal:
         """Append analyst-supplied context separately from the immutable session."""
         allowed = set(ENV) | {"project_id", "version", "device_type", "transport", "components",
                               "process_instance_id", "report_ref", "pending", "retention_days",
-                              "runs", "conclusions", "apk"}
+                              "runs", "conclusions", "apk", "attachment_budget_bytes"}
         if set(metadata) - allowed:
             raise ValueError("unknown annotation fields")
+        for key in ("attachment_budget_bytes", "retention_days"):
+            if key in metadata and (type(metadata[key]) is not int or metadata[key] < 0):
+                raise ValueError(f"{key} must be a nonnegative integer")
         s = report["session"]
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -99,19 +102,22 @@ class Journal:
                 item["needs_recheck"] = version is None or (item.get("version") or session["version"]) != version
         return result
 
-    def task(self, project, device, package, instance, action, task_id=None, payload=None):
+    def task(self, project, device, package, instance, action, task_id=None, payload=None,
+             *, sampling=False):
         if not all((project, device, package, instance)):
             raise ValueError("explicit project, device, package and process instance required")
+        kind = "sampling" if sampling else "task"
         payload = payload or {}
         now = time.time()
         with closing(sqlite3.connect(self.path)) as db, db:
-            db.execute("BEGIN IMMEDIATE")
-            rows = db.execute("""SELECT ref,body FROM journal WHERE id IN
-                              (SELECT MAX(id) FROM journal WHERE kind='task' AND project=?
-                               AND device=? GROUP BY ref) ORDER BY id""", (project, device))
-            tasks = {ref: json.loads(body) for ref, body in rows}
+            if action not in ("get", "queue"):
+                db.execute("BEGIN IMMEDIATE")
             if action == "queue":
-                return list(tasks.values())
+                rows = db.execute("""SELECT body FROM journal WHERE id IN
+                                  (SELECT MAX(id) FROM journal WHERE kind=? AND project=?
+                                   AND device=? GROUP BY ref) ORDER BY id""", (kind, project, device))
+                return sorted((json.loads(row[0]) for row in rows),
+                              key=lambda t: t.get("created_at", t["updated_at"]))
             if action == "create":
                 steps = payload["steps"]
                 if not steps or len(steps) > 100 or any(type(s.get("effect")) is not bool
@@ -122,35 +128,42 @@ class Journal:
                     if expected_hash is not None and not re.fullmatch("[a-f0-9]{64}", expected_hash):
                         raise ValueError("invalid expected hierarchy fingerprint")
                 task_id = uuid.uuid4().hex
-                task = dict(task_id=task_id, project_id=project, device_id=device, package=package,
+                task = dict(task_id=task_id, project_id=project, device_id=device, package=package, created_at=now,
                             process_instance_id=instance, state="ready", cursor=0,
                             deadline=now + int(payload.get("timeout_s", 3600)),
                             budget=int(payload.get("budget", len(steps))), steps=steps,
                             receipts=[], effects=[], cleanup=payload.get("cleanup", []))
             else:
-                task = tasks[task_id]
-                if action == "get":
-                    return task
+                row = db.execute("""SELECT body FROM journal WHERE kind=? AND project=?
+                                   AND device=? AND ref=? ORDER BY id DESC LIMIT 1""",
+                                 (kind, project, device, task_id)).fetchone()
+                if row is None:
+                    raise ValueError("unknown task for project and device")
+                task = json.loads(row[0])
                 if task["package"] != package or task["process_instance_id"] != instance:
                     raise ValueError("ownership changed")
+                if action == "get":
+                    return task
                 if task["revision"] != payload.get("revision"):
                     raise ValueError("stale task revision")
                 self.transition(task, action, payload, now)
             task["revision"] = task.get("revision", 0) + 1
             task["updated_at"] = now
-            self.append(db, "task", project, device, task_id, task)
+            self.append(db, kind, project, device, task_id, task)
             return task
 
     @staticmethod
     def transition(t, action, data, now):
         state = t["state"]
-        if state in ("cancelled", "done"):
+        if state in ("cancelled", "done", "expired"):
             raise ValueError("terminal task")
         i = t["cursor"]
         effect = t["steps"][i]["effect"]
         if action == "cancel":
             t["pending_verification"] = state == "verify"
             t["state"] = "cancelled"
+        elif action == "expire" and state in ("ready", "paused") and (now >= t["deadline"] or t["budget"] <= 0):
+            t["state"] = "expired"
         elif action == "interrupt_read" and state == "reading":
             t["receipts"].append(dict(index=i, at=now, receipt={"ok": False, "interrupted": True}))
             t["state"] = "paused"

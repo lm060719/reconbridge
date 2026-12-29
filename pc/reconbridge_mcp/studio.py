@@ -59,6 +59,14 @@ def render(report):
     page.append(f'<section>会话 {esc(s.get("session_id"))}　采集状态 {data["integrity"]}　缺口与排除项 {len(data["gaps"])}')
     resources = data["resources"]
     page.append(f'<p>事件 {resources["events"]} 条　附件 {esc(resources["attachment_bytes"] if resources["attachment_bytes"] is not None else "未知")} 字节</p>')
+    if isinstance(s.get("sampling"), dict):
+        job = s["sampling"]
+        page.append(f'<p>采样任务 {esc(job.get("state"))}　已完成 {esc(job.get("cursor"))} / '
+                    f'{esc(job.get("rounds"))} 轮　剩余尝试次数 {esc(job.get("budget"))}</p>')
+        if job.get("uncommitted_attempts"):
+            page.append("<strong>未纳入结果的采样目录，保留待核查</strong>" + raw(job["uncommitted_attempts"]))
+    if data.get("pending_cleanup"):
+        page.append("<strong>临时文件清理尚未确认</strong>" + raw(data["pending_cleanup"]))
     if s.get("pending"):
         page.append("<strong>待核实</strong>" + raw(s["pending"]))
     page.append(raw(data["gaps"]) + "</section>")

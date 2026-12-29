@@ -92,7 +92,7 @@ def correlate_async_events(session_id: str, events: list[dict]) -> dict:
     state = investigation.load(session_id)
     result = correlate(events, state["package"])
     record, folder = workflow_artifacts.create(session_id, "async_correlation")
-    (folder / "correlation.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    workflow_artifacts.write_json(record, folder, "correlation.json", result, indent=2)
     record.update(ok=True, span_count=len(result["spans"]), edge_count=len(result["edges"]), unresolved_count=len(result["unresolved"]))
     return {**workflow_artifacts.finish(record, folder), "analysis": result}
 

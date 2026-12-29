@@ -2,7 +2,7 @@
 
 由 `scripts/generate_tool_catalog.py` 自动生成。PC 来自实际注册；手机端来自源码声明，非真机探测。
 
-PC：**110**；手机端：**49**。接口及功能范围以各工具说明为准。
+PC：**111**；手机端：**49**。接口及功能范围以各工具说明为准。
 
 | 工具 | PC | 手机 | 说明 |
 |---|---|---|---|
@@ -105,6 +105,7 @@ PC：**110**；手机端：**49**。接口及功能范围以各工具说明为�
 | `runtime_state_increment` | ✓ | ✓ | 原子增加在线 Runtime State 数值；不存在时从 0 开始。 |
 | `runtime_state_remove` | ✓ | ✓ | 删除在线 M5 Runtime State 的一个 key，并返回旧值。 |
 | `runtime_state_set` | ✓ | ✓ | 直接写入在线 M5 Runtime State；支持 JSON 标量、对象和数组。 |
+| `sampling_queue` | ✓ | — | Manage persistent read-only sampling jobs. Device work runs only via CLI --jobs run. |
 | `search_target` | ✓ | — | 在当前分析目标中统一搜索源码 / 字符串 / 类 / 方法 / 字段。 |
 | `task_checkpoint` | ✓ | — | Record a local task checkpoint or list a queue. Never dispatches device commands. |
 | `toolchain_status` | ✓ | ✓ | 检查 PC 本地反编译工具链（jadx / DexKit / Ghidra / Hermes）是否就绪及其路径。 |

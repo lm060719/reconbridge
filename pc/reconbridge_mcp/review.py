@@ -184,6 +184,8 @@ def review(report):
     gaps = d["gaps"] + d["omissions"]
     derived_gaps = []
     for row in d["events"] + d["artifacts"]:
+        if row.get("attachments_complete") is False:
+            derived_gaps.extend(row.get("skipped_attachments") or [{"reason": "attachment unavailable"}])
         for receipt in row.get("receipts", []) or []:
             if not isinstance(receipt, dict):
                 continue
@@ -220,6 +222,8 @@ def review(report):
             "sampled_peak_rss": max(rss, key=lambda point: point["rss_mib"], default=None),
             "apk": d.get("apk"), "incidents": d.get("incidents"),
             "resources": resources,
+            "pending_cleanup": [entry for row in d["artifacts"] for entry in row.get("pending_cleanup", [])
+                                if isinstance(entry, str)],
             "gaps": gaps, "integrity": integrity, "conclusions": d["conclusions"],
             "performance": performance(runs), "runs": runs,
             "failed_rounds": [i for i, r in enumerate(runs) if r.get("ok") is False or r.get("interrupted")]}

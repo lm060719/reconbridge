@@ -64,7 +64,8 @@ def _query(serial, args, deadline, cancel):
     left = deadline - time.monotonic()
     if left <= 0:
         raise TimeoutError("deadline")
-    result = subprocess.run(["adb", "-s", serial, "shell", *args], capture_output=True,
+    runner = getattr(cancel, "run_query", subprocess.run)
+    result = runner(["adb", "-s", serial, "shell", *args], capture_output=True,
                             check=True, timeout=min(left, 20 if args[0] == "am" else 5))
     if cancel.is_set():
         raise InterruptedError("cancelled")
@@ -188,14 +189,22 @@ def _device(root, serial, package, activity, rounds, window, timeout, case_id, c
             "gaps": report["gaps"]}
 
 
-def sample(devices, package, out, *, activity=None, rounds=1, window=2.0, timeout=60,
-           case_id="performance", cancel=None):
+def validate_devices(devices):
     if not 1 <= len(devices) <= 8 or len(set(devices)) != len(devices):
         raise ValueError("select 1 to 8 distinct devices")
     if any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}", d) for d in devices):
         raise ValueError("explicit ADB serials required")
+
+
+def validate_targets(devices, package):
+    validate_devices(devices)
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+", package):
         raise ValueError("invalid package")
+
+
+def sample(devices, package, out, *, activity=None, rounds=1, window=2.0, timeout=60,
+           case_id="performance", cancel=None):
+    validate_targets(devices, package)
     if activity is not None and not re.fullmatch(r"\.?[A-Za-z_][A-Za-z0-9_.]*", activity):
         raise ValueError("invalid activity")
     if type(rounds) is not int or not 1 <= rounds <= 30 or not .1 <= window <= 60 or not 1 <= timeout <= 600:

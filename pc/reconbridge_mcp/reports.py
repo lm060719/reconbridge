@@ -90,6 +90,10 @@ def collect(session_id: str) -> tuple[dict, dict[str, bytes]]:
     for base in (workflow, events):
         root = base.parent.resolve() / base.name
         candidates, listings = _scan_evidence(base, omissions)
+        if base == workflow:
+            for directory, names in listings.items():
+                if directory.parent == base and re.fullmatch("[a-f0-9]{16}", directory.name) and "record.json" not in names:
+                    omissions.append({"path": directory.name, "reason": "workflow pending or interrupted"})
         for path in candidates:
             if path.suffix not in {".json", ".jsonl"}:
                 omissions.append({"path": path.name, "reason": "raw/binary excluded"}); continue
