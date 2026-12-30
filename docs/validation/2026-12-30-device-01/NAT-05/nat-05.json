@@ -1,0 +1,43 @@
+{
+  "timestamp": "2026-12-30T22:24:25+08:00",
+  "pid": 20544,
+  "cfg_65_rejected": {
+    "config_revision": 1,
+    "error": "native slots full; wait for physical removal/drain before retrying",
+    "retained_previous_config": true,
+    "status": "failed"
+  },
+  "reclaimed_to_63": true,
+  "cap_64_installed": {
+    "active": true,
+    "config_index": 63,
+    "detail": {
+      "address": "0x7af9831ab4",
+      "code": 0,
+      "library_generation": 481
+    },
+    "generation": 2,
+    "id": "cap_64",
+    "lib": "librb_fixture.so",
+    "offset": null,
+    "requested": {
+      "action": {
+        "ret_value": 2064,
+        "type": "replace_ret"
+      },
+      "id": "cap_64",
+      "kind": "native",
+      "lib": "librb_fixture.so",
+      "signature": {
+        "args": [
+          "int64"
+        ],
+        "ret": "int64"
+      },
+      "symbol": "rb_slot_64"
+    },
+    "slot": 0,
+    "status": "installed",
+    "symbol": "rb_slot_64"
+  }
+}

@@ -302,3 +302,25 @@ def test_annotated_waits(tmp_path):
     assert "主线程锁等待峰值" in studio.render(doc)
     track.thread.tid = 42
     assert not analyze(tmp_path, trace).get("runs")
+
+
+@pytest.mark.parametrize("mode", ["io", "unknown", "duplicate", "lost", "runnable"])
+def test_unannotated_main_thread_sleep(tmp_path, mode):
+    trace = Trace()
+    bundle = trace.packet.add().ftrace_events
+    out = bundle.event.add(timestamp=1_000_000).sched_switch
+    out.prev_pid, out.prev_state = 41, 0 if mode == "runnable" else 2
+    for _ in range(2 if mode == "duplicate" else 1):
+        reason = bundle.event.add(timestamp=4_000_000).sched_blocked_reason
+        reason.pid, reason.io_wait = 41, int(mode != "unknown")
+    bundle.event.add(timestamp=9_000_000).sched_waking.pid = 41
+    bundle.event.add(timestamp=12_000_000).sched_switch.next_pid = 41
+    bundle.lost_events = mode == "lost"
+    run = analyze(tmp_path, trace)["runs"][0]
+    assert "main_lock_wait_max_ms" not in run
+    if mode == "io":
+        assert run["kernel_io_wait_max_ms"] == 8 and run["main_wakeup_max_ms"] == 3
+        assert len(run["refs"]["kernel_io_wait_max_ms"]) == 3
+    else:
+        assert "kernel_io_wait_max_ms" not in run
+        assert run.get("unclassified_sleep_max_ms") == (8 if mode in ("unknown","duplicate") else None)

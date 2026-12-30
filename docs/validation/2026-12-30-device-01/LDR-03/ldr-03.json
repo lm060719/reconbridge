@@ -1,0 +1,48 @@
+{
+  "timestamp": "2026-12-30T22:21:46+08:00",
+  "pid": 12761,
+  "reload_iters": 100,
+  "same_base_reuses": 1,
+  "sample_bases": [
+    {
+      "iter": 0,
+      "base": "7b8d1a9000"
+    },
+    {
+      "iter": 1,
+      "base": "7b8d1af000"
+    },
+    {
+      "iter": 2,
+      "base": "7b8d1a5000"
+    },
+    {
+      "iter": 3,
+      "base": "7b8d18d000"
+    },
+    {
+      "iter": 4,
+      "base": "7b8d1b0000"
+    },
+    {
+      "iter": 95,
+      "base": "7b8d199000"
+    },
+    {
+      "iter": 96,
+      "base": "7b8d1ab000"
+    },
+    {
+      "iter": 97,
+      "base": "7b8d1b9000"
+    },
+    {
+      "iter": 98,
+      "base": "7b8d194000"
+    },
+    {
+      "iter": 99,
+      "base": "7b8d183000"
+    }
+  ]
+}

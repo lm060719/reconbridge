@@ -1,0 +1,90 @@
+{
+  "platform": "Windows",
+  "test": "pc/test_workflow.py::test_report_attachment_limits",
+  "scenarios": {
+    "file_count": {
+      "entries": 100,
+      "attachment_bytes": 100,
+      "manifest_entries_verified": 102,
+      "omission_reasons": {
+        "bundle size budget": 1
+      },
+      "bundle_sha256": "c746eca9c208779fe3f4d7ced139d7dc58b81280249201ccc50eeddbffde57e7"
+    },
+    "single_size": {
+      "entries": 1,
+      "attachment_bytes": 2097152,
+      "manifest_entries_verified": 3,
+      "omission_reasons": {
+        "serialized bundle size budget": 1,
+        "bundle size budget": 1
+      },
+      "bundle_sha256": "ba920f725ae78aadb66988c84ae018ff0cfbbb116822f63f6e03e0ff700433e8",
+      "attachments": {
+        "workflow/fits.json": 2097152
+      },
+      "omissions": [
+        {
+          "path": "expands.json",
+          "reason": "serialized bundle size budget"
+        },
+        {
+          "path": "large.json",
+          "reason": "bundle size budget"
+        }
+      ]
+    },
+    "total_size": {
+      "entries": 8,
+      "attachment_bytes": 16777216,
+      "manifest_entries_verified": 10,
+      "omission_reasons": {
+        "bundle size budget": 1
+      },
+      "bundle_sha256": "966a5840bf0f4c312b55d85d2e298a67aa85842e2a8feb1550ba7f68ff2464a1"
+    },
+    "scan_count": {
+      "entries": 0,
+      "attachment_bytes": 0,
+      "manifest_entries_verified": 2,
+      "omission_reasons": {
+        "file scan budget": 1,
+        "raw/binary excluded": 500
+      },
+      "bundle_sha256": "86be4d7967ddb87a8c7342de87b62b73439408e9244e06eea7669f7c71e8fce3"
+    },
+    "links_missing": {
+      "entries": 2,
+      "attachment_bytes": 69,
+      "manifest_entries_verified": 4,
+      "omission_reasons": {
+        "symlink/outside session": 3,
+        "recorded attachment missing": 1
+      },
+      "bundle_sha256": "b9c3b5b744c21fc4a2e7740333b74862853b88ffd5fb1dbce6899f565158e871",
+      "attachments": {
+        "workflow/present.json": 2,
+        "workflow/record.json": 67
+      },
+      "omissions": [
+        {
+          "path": "dangling.json",
+          "reason": "symlink/outside session"
+        },
+        {
+          "path": "dir-link",
+          "reason": "symlink/outside session"
+        },
+        {
+          "path": "file-link.json",
+          "reason": "symlink/outside session"
+        },
+        {
+          "path": "removed.json",
+          "reason": "recorded attachment missing",
+          "record": "record.json"
+        }
+      ]
+    }
+  }
+}

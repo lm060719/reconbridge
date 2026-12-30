@@ -21,6 +21,13 @@ A **general-purpose reverse-engineering backend** that runs on Android (KernelSU
 
 ## Quick Start
 
+### Windows versions and device coverage
+
+| Installation | PC features | Verified scope |
+| --- | --- | --- |
+| One-click installer · [v1.4.0 release](https://github.com/lm060719/reconbridge/releases/tag/v1.4.0) | The Windows EXE lists 79 MCP tools. UI snapshots, replay, offline reports and the Wi-Fi listener check require the development version below. | The extracted EXE started and returned its tool list over MCP. Its ZIP matched the release SHA-256. Earlier M1–M5 device checks used a Xiaomi SM8750 running Android 16. |
+| Current working tree · 1.4.1 pending release | Includes UI capture retries, Wi-Fi listener diagnostics, support bundle attachment checks and Windows SDK path fixes. Offline async reports retain unresolved tasks when enqueue evidence is missing. Run the [five-minute UI example (Chinese)](examples/ui-demo/README.md) from source. | UI, reports and listener diagnostics were tested from source and with an earlier Windows test EXE on a 25019PNF3C running Android 17, with module M5.8 and Tracer 1.2.0. Attachment, SDK and async report fixes were tested from source on Windows. The 1.4.0.5 installer passed upgrade, rollback and uninstall checks with the published and archived candidate ZIPs. The final delivery ZIP still needs verification. |
+
 ### PC side (one-click MCP tool install)
 
 Supports two AI clients: **Claude Code** (writes `~/.claude.json`) and **ChatGPT Codex** (writes `~/.codex/config.toml`). The default `both` means **auto-detect**: it registers only into the client(s) that are already installed (Claude is detected via `~/.claude.json`/`~/.claude/`, Codex via `~/.codex/`); the one that isn't installed is skipped automatically and no directory is created; **if neither is detected, it installs only the tool itself and writes no config** (re-run registration after you install a client, or force it with `--target`). You also need `adb` (Android platform-tools, for real-device connections).

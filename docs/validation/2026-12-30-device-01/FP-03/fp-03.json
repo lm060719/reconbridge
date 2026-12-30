@@ -1,0 +1,212 @@
+{
+  "timestamp": "2026-12-30T22:20:52+08:00",
+  "pid": 12761,
+  "echo_res": {
+    "pos_zero": {
+      "pid": 12761,
+      "ok": true,
+      "bits": "0"
+    },
+    "neg_zero": {
+      "pid": 12761,
+      "ok": true,
+      "bits": "8000000000000000"
+    },
+    "pos_inf": {
+      "pid": 12761,
+      "ok": true,
+      "bits": "7ff0000000000000"
+    },
+    "neg_inf": {
+      "pid": 12761,
+      "ok": true,
+      "bits": "fff0000000000000"
+    },
+    "nan_payload": {
+      "pid": 12761,
+      "ok": true,
+      "bits": "7ff8000000000123"
+    },
+    "subnormal": {
+      "pid": 12761,
+      "ok": true,
+      "bits": "1"
+    }
+  },
+  "events": [
+    {
+      "action": "observe",
+      "args": [
+        {
+          "bits": "0x0000000000000000",
+          "index": 0,
+          "type": "double",
+          "value": 0.0
+        }
+      ],
+      "hook_id": "fp03_f64",
+      "lib": "librb_fixture.so",
+      "native_config_revision": 8,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "ret": {
+        "bits": "0x0000000000000000",
+        "type": "double",
+        "value": 0.0
+      },
+      "seq": 2241699,
+      "stream_id": "89154941839-1917340955",
+      "symbol": "rb_echo_f64",
+      "tid": 14314,
+      "ts": 1798640451858
+    },
+    {
+      "action": "observe",
+      "args": [
+        {
+          "bits": "0x8000000000000000",
+          "index": 0,
+          "type": "double",
+          "value": -0.0
+        }
+      ],
+      "hook_id": "fp03_f64",
+      "lib": "librb_fixture.so",
+      "native_config_revision": 8,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "ret": {
+        "bits": "0x8000000000000000",
+        "type": "double",
+        "value": -0.0
+      },
+      "seq": 2241700,
+      "stream_id": "89154941839-1917340955",
+      "symbol": "rb_echo_f64",
+      "tid": 14315,
+      "ts": 1798640451905
+    },
+    {
+      "action": "observe",
+      "args": [
+        {
+          "bits": "0x7ff0000000000000",
+          "index": 0,
+          "special": "+inf",
+          "type": "double",
+          "value": null
+        }
+      ],
+      "hook_id": "fp03_f64",
+      "lib": "librb_fixture.so",
+      "native_config_revision": 8,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "ret": {
+        "bits": "0x7ff0000000000000",
+        "special": "+inf",
+        "type": "double",
+        "value": null
+      },
+      "seq": 2241701,
+      "stream_id": "89154941839-1917340955",
+      "symbol": "rb_echo_f64",
+      "tid": 14323,
+      "ts": 1798640451954
+    },
+    {
+      "action": "observe",
+      "args": [
+        {
+          "bits": "0xfff0000000000000",
+          "index": 0,
+          "special": "-inf",
+          "type": "double",
+          "value": null
+        }
+      ],
+      "hook_id": "fp03_f64",
+      "lib": "librb_fixture.so",
+      "native_config_revision": 8,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "ret": {
+        "bits": "0xfff0000000000000",
+        "special": "-inf",
+        "type": "double",
+        "value": null
+      },
+      "seq": 2241702,
+      "stream_id": "89154941839-1917340955",
+      "symbol": "rb_echo_f64",
+      "tid": 14328,
+      "ts": 1798640452000
+    },
+    {
+      "action": "observe",
+      "args": [
+        {
+          "bits": "0x7ff8000000000123",
+          "index": 0,
+          "special": "nan",
+          "type": "double",
+          "value": null
+        }
+      ],
+      "hook_id": "fp03_f64",
+      "lib": "librb_fixture.so",
+      "native_config_revision": 8,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "ret": {
+        "bits": "0x7ff8000000000123",
+        "special": "nan",
+        "type": "double",
+        "value": null
+      },
+      "seq": 2241703,
+      "stream_id": "89154941839-1917340955",
+      "symbol": "rb_echo_f64",
+      "tid": 14330,
+      "ts": 1798640452047
+    },
+    {
+      "action": "observe",
+      "args": [
+        {
+          "bits": "0x0000000000000001",
+          "index": 0,
+          "type": "double",
+          "value": 5e-324
+        }
+      ],
+      "hook_id": "fp03_f64",
+      "lib": "librb_fixture.so",
+      "native_config_revision": 8,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "ret": {
+        "bits": "0x0000000000000001",
+        "type": "double",
+        "value": 5e-324
+      },
+      "seq": 2241704,
+      "stream_id": "89154941839-1917340955",
+      "symbol": "rb_echo_f64",
+      "tid": 14331,
+      "ts": 1798640452093
+    }
+  ],
+  "bad_nan": {
+    "hot_injected": 2,
+    "installed": [
+      {
+        "id": "fp03_bad"
+      }
+    ],
+    "note": "配置已写入，并已实时同步到 2 个 Runtime 连接；实际安装/停用结果请查询 runtime_hook_status",
+    "ok": true,
+    "package": "com.example.reconbridge.fixture",
+    "runtime_effect_confirmed": false
+  }
+}

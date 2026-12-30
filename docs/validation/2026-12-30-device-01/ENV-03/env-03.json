@@ -1,0 +1,64 @@
+{
+  "timestamp": "2026-12-30T21:41:53+08:00",
+  "usb_adb_health": {
+    "transport": "adb",
+    "base_url": "http://127.0.0.1:9752",
+    "health": {
+      "capabilities": {
+        "event_integrity": 1,
+        "jni_exports": 1,
+        "jni_mappings": 3,
+        "jni_observer": 2,
+        "resource_status": 1
+      },
+      "module_version": "M5.8",
+      "name": "ReconBridge",
+      "pid": 32569,
+      "protocol_version": 1,
+      "resources": {
+        "cpu_us": 113618,
+        "rss_bytes": 5394432,
+        "threads": 31
+      },
+      "service_instance_id": "32569-262211390784",
+      "status": "ok",
+      "uptime_sec": 298,
+      "version": "M1.0"
+    }
+  },
+  "wifi_direct_verified": {
+    "unauth_http": 401,
+    "auth_http": 200,
+    "config_restored_byte_identical": true,
+    "lan_closed_after_restore": true
+  },
+  "http_ok_adb_unavailable_ui": {
+    "artifact_id": "28f1bc85ad1d27b5",
+    "session_id": "e3f13b89ef18",
+    "package": "com.reconbridge.uidemo",
+    "kind": "ui_snapshot",
+    "created_at": 1798638113473,
+    "files": {},
+    "ok": false,
+    "error": "adb unavailable: device offline on ADB while Wi-Fi HTTP is up",
+    "attachment_bytes": 0,
+    "artifact_dir": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\.investigations\\e3f13b89ef18.workflow\\28f1bc85ad1d27b5"
+  },
+  "http_ok_adb_unavailable_perfetto": {
+    "artifact_id": "b6abce67d8871960",
+    "session_id": "e3f13b89ef18",
+    "package": "com.reconbridge.uidemo",
+    "kind": "perfetto",
+    "created_at": 1798638113474,
+    "files": {},
+    "ok": false,
+    "error": "adb unavailable: device offline on ADB while Wi-Fi HTTP is up",
+    "remote_cleanup": "unconfirmed",
+    "pending_cleanup": [
+      "/data/misc/perfetto-traces/rb-b6abce67d8871960.perfetto-trace"
+    ],
+    "attachment_bytes": 0,
+    "artifact_dir": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\.investigations\\e3f13b89ef18.workflow\\b6abce67d8871960"
+  },
+  "dual_device_status": "BLOCKED (only DEV-A connected; no DEV-B available)"
+}

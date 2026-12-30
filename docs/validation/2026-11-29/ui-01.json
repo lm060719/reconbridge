@@ -1,0 +1,23 @@
+{
+  "session_id": "5972443a2221",
+  "apk_sha256": "1559fe7444c042799a9b3bd31f2b36f6df183927cd5e5069d70304c776446190",
+  "artifact_id": "78513c4917edcf55",
+  "files": {
+    "hierarchy.json": {
+      "bytes": 5290,
+      "sha256": "eaddffa24f4be82a3c6439cb3da5e10457f6d2442180fc8212a9e172b5b783a3"
+    },
+    "hierarchy.xml": {
+      "bytes": 4269,
+      "sha256": "9508463795bfa51951a961e597f08b9230bcc78c92522ffb5f8dd7e6ecf5c978"
+    },
+    "screenshot.png": {
+      "bytes": 101075,
+      "sha256": "1610d8c32818e81a2110fc697881c5efc6c5659911d93ea51c7103ff2526bcb1"
+    }
+  },
+  "password_text": "[redacted]",
+  "atomic_snapshot": false,
+  "target_absent": "target package is absent from the visible hierarchy",
+  "absent_snapshot_files": {}
+}

@@ -1,0 +1,209 @@
+{
+  "package": "com.example.app",
+  "spans": [
+    {
+      "process_instance": "instance",
+      "pid": 42,
+      "span_id": "2",
+      "class": null,
+      "method": null,
+      "events": [
+        {
+          "stream_id": "epoch",
+          "seq": 2,
+          "phase": "after",
+          "tid": null
+        }
+      ],
+      "correlation": {
+        "version": 1,
+        "span_id": "2",
+        "async": {
+          "role": "execute",
+          "namespace": "tasks",
+          "task_id": "ticket",
+          "status": "matched",
+          "enqueue_span_id": "1"
+        }
+      }
+    },
+    {
+      "process_instance": "old",
+      "pid": 42,
+      "span_id": "2",
+      "class": null,
+      "method": null,
+      "events": [
+        {
+          "stream_id": "epoch",
+          "seq": 2,
+          "phase": "after",
+          "tid": null
+        }
+      ],
+      "correlation": {
+        "version": 1,
+        "span_id": "2",
+        "async": {
+          "role": "execute",
+          "namespace": "tasks",
+          "task_id": "ticket",
+          "status": "matched",
+          "enqueue_span_id": "1"
+        }
+      }
+    },
+    {
+      "process_instance": "child",
+      "pid": 43,
+      "span_id": "2",
+      "class": null,
+      "method": null,
+      "events": [
+        {
+          "stream_id": "epoch",
+          "seq": 2,
+          "phase": "after",
+          "tid": null
+        }
+      ],
+      "correlation": {
+        "version": 1,
+        "span_id": "2",
+        "async": {
+          "role": "execute",
+          "namespace": "tasks",
+          "task_id": "ticket",
+          "status": "matched",
+          "enqueue_span_id": "1"
+        }
+      }
+    },
+    {
+      "process_instance": "old",
+      "pid": 42,
+      "span_id": "1",
+      "class": null,
+      "method": null,
+      "events": [
+        {
+          "stream_id": "epoch",
+          "seq": 1,
+          "phase": "after",
+          "tid": null
+        }
+      ],
+      "correlation": {
+        "version": 1,
+        "span_id": "1",
+        "async": {
+          "role": "enqueue",
+          "namespace": "tasks",
+          "task_id": "ticket",
+          "enqueue_returned_successfully": true
+        }
+      }
+    },
+    {
+      "process_instance": "old",
+      "pid": 42,
+      "span_id": "3",
+      "class": null,
+      "method": null,
+      "events": [
+        {
+          "stream_id": "epoch",
+          "seq": 3,
+          "phase": "after",
+          "tid": null
+        }
+      ],
+      "correlation": {
+        "version": 1,
+        "span_id": "3",
+        "async": {
+          "role": "execute",
+          "namespace": "other",
+          "task_id": "ticket",
+          "status": "matched",
+          "enqueue_span_id": "1"
+        }
+      }
+    },
+    {
+      "process_instance": "instance",
+      "pid": 42,
+      "span_id": "1",
+      "class": null,
+      "method": null,
+      "events": [
+        {
+          "stream_id": "epoch",
+          "seq": 1,
+          "phase": "before",
+          "tid": null
+        }
+      ],
+      "correlation": {
+        "version": 1,
+        "span_id": "1",
+        "async": {
+          "role": "enqueue",
+          "namespace": "tasks",
+          "task_id": "ticket",
+          "enqueue_returned_successfully": true
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": [
+        "old",
+        "42",
+        "1"
+      ],
+      "to": [
+        "old",
+        "42",
+        "2"
+      ],
+      "kind": "observed_task_identity",
+      "task_id": "ticket",
+      "namespace": "tasks"
+    }
+  ],
+  "unresolved": [
+    {
+      "span": [
+        "instance",
+        "42",
+        "2"
+      ],
+      "status": "matched",
+      "reason": "missing/ambiguous/rejected enqueue evidence"
+    },
+    {
+      "span": [
+        "child",
+        "43",
+        "2"
+      ],
+      "status": "matched",
+      "reason": "missing/ambiguous/rejected enqueue evidence"
+    },
+    {
+      "span": [
+        "old",
+        "42",
+        "3"
+      ],
+      "status": "matched",
+      "reason": "missing/ambiguous/rejected enqueue evidence"
+    }
+  ],
+  "ignored_events": 0,
+  "complete": null,
+  "upstream_loss": "unknown",
+  "scope": "explicit instrumented task identities and thread nesting; no timestamp-only causality or automatic coroutine/Binder propagation"
+}

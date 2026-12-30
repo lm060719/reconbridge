@@ -1,0 +1,947 @@
+{
+  "case": "ASY-04",
+  "model": "25019PNF3C",
+  "android": "17",
+  "fixture_apk_sha256": "84a4584613b19ee0e887b2db290b55d96b10e3fd7077f9d665c2e54a737d693e",
+  "tracker_source_sha256": "076d45d151ab3482c6c3b5b79f689c2b936c4cd4ac415188d07879754d12557f",
+  "source": "Self-instrumented fixture using Tracer task tracking directly",
+  "batches": [
+    [
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16076,
+        "process_instance": "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+        "phase": "before",
+        "tid": 16111,
+        "correlation": {
+          "version": 1,
+          "span_id": "1",
+          "parent_span_id": null,
+          "started_ns": 1448892532310,
+          "async": {
+            "status": "enqueued",
+            "task_id": "47542b3d-f90d-484f-af1e-1751c91fa9eb",
+            "namespace": "first",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16076,
+        "process_instance": "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+        "phase": "after",
+        "tid": 16111,
+        "correlation": {
+          "version": 1,
+          "span_id": "1",
+          "parent_span_id": null,
+          "started_ns": 1448892532310,
+          "async": {
+            "status": "enqueued",
+            "task_id": "47542b3d-f90d-484f-af1e-1751c91fa9eb",
+            "namespace": "first",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue",
+            "enqueue_returned_successfully": true
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16076,
+        "process_instance": "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+        "phase": "before",
+        "tid": 16111,
+        "correlation": {
+          "version": 1,
+          "span_id": "2",
+          "parent_span_id": null,
+          "started_ns": 1448894260800,
+          "async": {
+            "status": "enqueued",
+            "task_id": "1228429b-72fd-4aa6-b94c-20f9871bda1d",
+            "namespace": "second",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16076,
+        "process_instance": "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+        "phase": "after",
+        "tid": 16111,
+        "correlation": {
+          "version": 1,
+          "span_id": "2",
+          "parent_span_id": null,
+          "started_ns": 1448894260800,
+          "async": {
+            "status": "enqueued",
+            "task_id": "1228429b-72fd-4aa6-b94c-20f9871bda1d",
+            "namespace": "second",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue",
+            "enqueue_returned_successfully": true
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16076,
+        "process_instance": "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+        "phase": "before",
+        "tid": 16114,
+        "correlation": {
+          "version": 1,
+          "span_id": "3",
+          "parent_span_id": null,
+          "started_ns": 1448895141893,
+          "async": {
+            "status": "matched",
+            "namespace": "first",
+            "task_id": "47542b3d-f90d-484f-af1e-1751c91fa9eb",
+            "enqueue_span_id": "1",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16076,
+        "process_instance": "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+        "phase": "before",
+        "tid": 16115,
+        "correlation": {
+          "version": 1,
+          "span_id": "4",
+          "parent_span_id": null,
+          "started_ns": 1448895168456,
+          "async": {
+            "status": "matched",
+            "namespace": "second",
+            "task_id": "1228429b-72fd-4aa6-b94c-20f9871bda1d",
+            "enqueue_span_id": "2",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16076,
+        "process_instance": "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+        "phase": "after",
+        "tid": 16115,
+        "correlation": {
+          "version": 1,
+          "span_id": "4",
+          "parent_span_id": null,
+          "started_ns": 1448895168456,
+          "async": {
+            "status": "matched",
+            "namespace": "second",
+            "task_id": "1228429b-72fd-4aa6-b94c-20f9871bda1d",
+            "enqueue_span_id": "2",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16076,
+        "process_instance": "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+        "phase": "after",
+        "tid": 16114,
+        "correlation": {
+          "version": 1,
+          "span_id": "3",
+          "parent_span_id": null,
+          "started_ns": 1448895141893,
+          "async": {
+            "status": "matched",
+            "namespace": "first",
+            "task_id": "47542b3d-f90d-484f-af1e-1751c91fa9eb",
+            "enqueue_span_id": "1",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16120,
+        "process_instance": "6c970393-31f7-41a5-8af2-5060036500d1",
+        "phase": "before",
+        "tid": 16143,
+        "correlation": {
+          "version": 1,
+          "span_id": "1",
+          "parent_span_id": null,
+          "started_ns": 1448998675800,
+          "async": {
+            "status": "enqueued",
+            "task_id": "7e026eae-0edd-47bf-b271-71421bd88e40",
+            "namespace": "first",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16120,
+        "process_instance": "6c970393-31f7-41a5-8af2-5060036500d1",
+        "phase": "after",
+        "tid": 16143,
+        "correlation": {
+          "version": 1,
+          "span_id": "1",
+          "parent_span_id": null,
+          "started_ns": 1448998675800,
+          "async": {
+            "status": "enqueued",
+            "task_id": "7e026eae-0edd-47bf-b271-71421bd88e40",
+            "namespace": "first",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue",
+            "enqueue_returned_successfully": true
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16120,
+        "process_instance": "6c970393-31f7-41a5-8af2-5060036500d1",
+        "phase": "before",
+        "tid": 16143,
+        "correlation": {
+          "version": 1,
+          "span_id": "2",
+          "parent_span_id": null,
+          "started_ns": 1449000170904,
+          "async": {
+            "status": "enqueued",
+            "task_id": "b7481b17-7b5d-4dd5-96a6-61501295e111",
+            "namespace": "second",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16120,
+        "process_instance": "6c970393-31f7-41a5-8af2-5060036500d1",
+        "phase": "after",
+        "tid": 16143,
+        "correlation": {
+          "version": 1,
+          "span_id": "2",
+          "parent_span_id": null,
+          "started_ns": 1449000170904,
+          "async": {
+            "status": "enqueued",
+            "task_id": "b7481b17-7b5d-4dd5-96a6-61501295e111",
+            "namespace": "second",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue",
+            "enqueue_returned_successfully": true
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16120,
+        "process_instance": "6c970393-31f7-41a5-8af2-5060036500d1",
+        "phase": "before",
+        "tid": 16153,
+        "correlation": {
+          "version": 1,
+          "span_id": "3",
+          "parent_span_id": null,
+          "started_ns": 1449001282206,
+          "async": {
+            "status": "matched",
+            "namespace": "first",
+            "task_id": "7e026eae-0edd-47bf-b271-71421bd88e40",
+            "enqueue_span_id": "1",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16120,
+        "process_instance": "6c970393-31f7-41a5-8af2-5060036500d1",
+        "phase": "before",
+        "tid": 16154,
+        "correlation": {
+          "version": 1,
+          "span_id": "4",
+          "parent_span_id": null,
+          "started_ns": 1449001331372,
+          "async": {
+            "status": "matched",
+            "namespace": "second",
+            "task_id": "b7481b17-7b5d-4dd5-96a6-61501295e111",
+            "enqueue_span_id": "2",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16120,
+        "process_instance": "6c970393-31f7-41a5-8af2-5060036500d1",
+        "phase": "after",
+        "tid": 16153,
+        "correlation": {
+          "version": 1,
+          "span_id": "3",
+          "parent_span_id": null,
+          "started_ns": 1449001282206,
+          "async": {
+            "status": "matched",
+            "namespace": "first",
+            "task_id": "7e026eae-0edd-47bf-b271-71421bd88e40",
+            "enqueue_span_id": "1",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16120,
+        "process_instance": "6c970393-31f7-41a5-8af2-5060036500d1",
+        "phase": "after",
+        "tid": 16154,
+        "correlation": {
+          "version": 1,
+          "span_id": "4",
+          "parent_span_id": null,
+          "started_ns": 1449001331372,
+          "async": {
+            "status": "matched",
+            "namespace": "second",
+            "task_id": "b7481b17-7b5d-4dd5-96a6-61501295e111",
+            "enqueue_span_id": "2",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      }
+    ],
+    [
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16230,
+        "process_instance": "2f1cd243-f32f-4329-88d0-08d9012979c8",
+        "phase": "before",
+        "tid": 16256,
+        "correlation": {
+          "version": 1,
+          "span_id": "1",
+          "parent_span_id": null,
+          "started_ns": 1449558024549,
+          "async": {
+            "status": "enqueued",
+            "task_id": "9ce3a664-bbc5-4a76-bd3b-0dacc10a27d8",
+            "namespace": "first",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16230,
+        "process_instance": "2f1cd243-f32f-4329-88d0-08d9012979c8",
+        "phase": "after",
+        "tid": 16256,
+        "correlation": {
+          "version": 1,
+          "span_id": "1",
+          "parent_span_id": null,
+          "started_ns": 1449558024549,
+          "async": {
+            "status": "enqueued",
+            "task_id": "9ce3a664-bbc5-4a76-bd3b-0dacc10a27d8",
+            "namespace": "first",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue",
+            "enqueue_returned_successfully": true
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16230,
+        "process_instance": "2f1cd243-f32f-4329-88d0-08d9012979c8",
+        "phase": "before",
+        "tid": 16256,
+        "correlation": {
+          "version": 1,
+          "span_id": "2",
+          "parent_span_id": null,
+          "started_ns": 1449559418924,
+          "async": {
+            "status": "enqueued",
+            "task_id": "487ab7e4-3a69-4723-b22d-7fe13dec1b98",
+            "namespace": "second",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16230,
+        "process_instance": "2f1cd243-f32f-4329-88d0-08d9012979c8",
+        "phase": "after",
+        "tid": 16256,
+        "correlation": {
+          "version": 1,
+          "span_id": "2",
+          "parent_span_id": null,
+          "started_ns": 1449559418924,
+          "async": {
+            "status": "enqueued",
+            "task_id": "487ab7e4-3a69-4723-b22d-7fe13dec1b98",
+            "namespace": "second",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue",
+            "enqueue_returned_successfully": true
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16230,
+        "process_instance": "2f1cd243-f32f-4329-88d0-08d9012979c8",
+        "phase": "before",
+        "tid": 16258,
+        "correlation": {
+          "version": 1,
+          "span_id": "3",
+          "parent_span_id": null,
+          "started_ns": 1449560474497,
+          "async": {
+            "status": "matched",
+            "namespace": "first",
+            "task_id": "9ce3a664-bbc5-4a76-bd3b-0dacc10a27d8",
+            "enqueue_span_id": "1",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16230,
+        "process_instance": "2f1cd243-f32f-4329-88d0-08d9012979c8",
+        "phase": "before",
+        "tid": 16259,
+        "correlation": {
+          "version": 1,
+          "span_id": "4",
+          "parent_span_id": null,
+          "started_ns": 1449560513403,
+          "async": {
+            "status": "matched",
+            "namespace": "second",
+            "task_id": "487ab7e4-3a69-4723-b22d-7fe13dec1b98",
+            "enqueue_span_id": "2",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16230,
+        "process_instance": "2f1cd243-f32f-4329-88d0-08d9012979c8",
+        "phase": "after",
+        "tid": 16258,
+        "correlation": {
+          "version": 1,
+          "span_id": "3",
+          "parent_span_id": null,
+          "started_ns": 1449560474497,
+          "async": {
+            "status": "matched",
+            "namespace": "first",
+            "task_id": "9ce3a664-bbc5-4a76-bd3b-0dacc10a27d8",
+            "enqueue_span_id": "1",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture",
+        "pid": 16230,
+        "process_instance": "2f1cd243-f32f-4329-88d0-08d9012979c8",
+        "phase": "after",
+        "tid": 16259,
+        "correlation": {
+          "version": 1,
+          "span_id": "4",
+          "parent_span_id": null,
+          "started_ns": 1449560513403,
+          "async": {
+            "status": "matched",
+            "namespace": "second",
+            "task_id": "487ab7e4-3a69-4723-b22d-7fe13dec1b98",
+            "enqueue_span_id": "2",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16260,
+        "process_instance": "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+        "phase": "before",
+        "tid": 16276,
+        "correlation": {
+          "version": 1,
+          "span_id": "1",
+          "parent_span_id": null,
+          "started_ns": 1449659716685,
+          "async": {
+            "status": "enqueued",
+            "task_id": "b0f2dd9c-72eb-4c83-9b4f-708835ba65e8",
+            "namespace": "first",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16260,
+        "process_instance": "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+        "phase": "after",
+        "tid": 16276,
+        "correlation": {
+          "version": 1,
+          "span_id": "1",
+          "parent_span_id": null,
+          "started_ns": 1449659716685,
+          "async": {
+            "status": "enqueued",
+            "task_id": "b0f2dd9c-72eb-4c83-9b4f-708835ba65e8",
+            "namespace": "first",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue",
+            "enqueue_returned_successfully": true
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16260,
+        "process_instance": "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+        "phase": "before",
+        "tid": 16276,
+        "correlation": {
+          "version": 1,
+          "span_id": "2",
+          "parent_span_id": null,
+          "started_ns": 1449661132831,
+          "async": {
+            "status": "enqueued",
+            "task_id": "330cc509-1011-4919-8a91-0bab3936cbc3",
+            "namespace": "second",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16260,
+        "process_instance": "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+        "phase": "after",
+        "tid": 16276,
+        "correlation": {
+          "version": 1,
+          "span_id": "2",
+          "parent_span_id": null,
+          "started_ns": 1449661132831,
+          "async": {
+            "status": "enqueued",
+            "task_id": "330cc509-1011-4919-8a91-0bab3936cbc3",
+            "namespace": "second",
+            "ambiguous": false,
+            "evicted_total": 0,
+            "role": "enqueue",
+            "enqueue_returned_successfully": true
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16260,
+        "process_instance": "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+        "phase": "before",
+        "tid": 16288,
+        "correlation": {
+          "version": 1,
+          "span_id": "3",
+          "parent_span_id": null,
+          "started_ns": 1449662149081,
+          "async": {
+            "status": "matched",
+            "namespace": "first",
+            "task_id": "b0f2dd9c-72eb-4c83-9b4f-708835ba65e8",
+            "enqueue_span_id": "1",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16260,
+        "process_instance": "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+        "phase": "before",
+        "tid": 16289,
+        "correlation": {
+          "version": 1,
+          "span_id": "4",
+          "parent_span_id": null,
+          "started_ns": 1449662187674,
+          "async": {
+            "status": "matched",
+            "namespace": "second",
+            "task_id": "330cc509-1011-4919-8a91-0bab3936cbc3",
+            "enqueue_span_id": "2",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16260,
+        "process_instance": "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+        "phase": "after",
+        "tid": 16288,
+        "correlation": {
+          "version": 1,
+          "span_id": "3",
+          "parent_span_id": null,
+          "started_ns": 1449662149081,
+          "async": {
+            "status": "matched",
+            "namespace": "first",
+            "task_id": "b0f2dd9c-72eb-4c83-9b4f-708835ba65e8",
+            "enqueue_span_id": "1",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      },
+      {
+        "package": "com.reconbridge.asyncfixture:worker",
+        "pid": 16260,
+        "process_instance": "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+        "phase": "after",
+        "tid": 16289,
+        "correlation": {
+          "version": 1,
+          "span_id": "4",
+          "parent_span_id": null,
+          "started_ns": 1449662187674,
+          "async": {
+            "status": "matched",
+            "namespace": "second",
+            "task_id": "330cc509-1011-4919-8a91-0bab3936cbc3",
+            "enqueue_span_id": "2",
+            "evicted_total": 0,
+            "role": "execute"
+          }
+        }
+      }
+    ]
+  ],
+  "mixed_replay": {
+    "edges": [
+      {
+        "from": [
+          "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+          "16260",
+          "2"
+        ],
+        "to": [
+          "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+          "16260",
+          "4"
+        ],
+        "kind": "observed_task_identity",
+        "task_id": "330cc509-1011-4919-8a91-0bab3936cbc3",
+        "namespace": "second"
+      },
+      {
+        "from": [
+          "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+          "16260",
+          "1"
+        ],
+        "to": [
+          "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+          "16260",
+          "3"
+        ],
+        "kind": "observed_task_identity",
+        "task_id": "b0f2dd9c-72eb-4c83-9b4f-708835ba65e8",
+        "namespace": "first"
+      },
+      {
+        "from": [
+          "2f1cd243-f32f-4329-88d0-08d9012979c8",
+          "16230",
+          "2"
+        ],
+        "to": [
+          "2f1cd243-f32f-4329-88d0-08d9012979c8",
+          "16230",
+          "4"
+        ],
+        "kind": "observed_task_identity",
+        "task_id": "487ab7e4-3a69-4723-b22d-7fe13dec1b98",
+        "namespace": "second"
+      },
+      {
+        "from": [
+          "2f1cd243-f32f-4329-88d0-08d9012979c8",
+          "16230",
+          "1"
+        ],
+        "to": [
+          "2f1cd243-f32f-4329-88d0-08d9012979c8",
+          "16230",
+          "3"
+        ],
+        "kind": "observed_task_identity",
+        "task_id": "9ce3a664-bbc5-4a76-bd3b-0dacc10a27d8",
+        "namespace": "first"
+      },
+      {
+        "from": [
+          "6c970393-31f7-41a5-8af2-5060036500d1",
+          "16120",
+          "2"
+        ],
+        "to": [
+          "6c970393-31f7-41a5-8af2-5060036500d1",
+          "16120",
+          "4"
+        ],
+        "kind": "observed_task_identity",
+        "task_id": "b7481b17-7b5d-4dd5-96a6-61501295e111",
+        "namespace": "second"
+      },
+      {
+        "from": [
+          "6c970393-31f7-41a5-8af2-5060036500d1",
+          "16120",
+          "1"
+        ],
+        "to": [
+          "6c970393-31f7-41a5-8af2-5060036500d1",
+          "16120",
+          "3"
+        ],
+        "kind": "observed_task_identity",
+        "task_id": "7e026eae-0edd-47bf-b271-71421bd88e40",
+        "namespace": "first"
+      },
+      {
+        "from": [
+          "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+          "16076",
+          "1"
+        ],
+        "to": [
+          "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+          "16076",
+          "3"
+        ],
+        "kind": "observed_task_identity",
+        "task_id": "47542b3d-f90d-484f-af1e-1751c91fa9eb",
+        "namespace": "first"
+      },
+      {
+        "from": [
+          "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+          "16076",
+          "2"
+        ],
+        "to": [
+          "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+          "16076",
+          "4"
+        ],
+        "kind": "observed_task_identity",
+        "task_id": "1228429b-72fd-4aa6-b94c-20f9871bda1d",
+        "namespace": "second"
+      }
+    ],
+    "unresolved": [],
+    "complete": null,
+    "upstream_loss": "unknown"
+  },
+  "omitted_enqueue_after": [
+    [
+      "2f1cd243-f32f-4329-88d0-08d9012979c8",
+      "first"
+    ],
+    [
+      "6c970393-31f7-41a5-8af2-5060036500d1",
+      "second"
+    ]
+  ],
+  "partial_replay": {
+    "edges": [
+      {
+        "from": [
+          "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+          "16260",
+          "2"
+        ],
+        "to": [
+          "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+          "16260",
+          "4"
+        ],
+        "kind": "observed_task_identity",
+        "task_id": "330cc509-1011-4919-8a91-0bab3936cbc3",
+        "namespace": "second"
+      },
+      {
+        "from": [
+          "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+          "16260",
+          "1"
+        ],
+        "to": [
+          "c62e26b4-e80d-4dcc-ae8c-05fe888f5e4e",
+          "16260",
+          "3"
+        ],
+        "kind": "observed_task_identity",
+        "task_id": "b0f2dd9c-72eb-4c83-9b4f-708835ba65e8",
+        "namespace": "first"
+      },
+      {
+        "from": [
+          "2f1cd243-f32f-4329-88d0-08d9012979c8",
+          "16230",
+          "2"
+        ],
+        "to": [
+          "2f1cd243-f32f-4329-88d0-08d9012979c8",
+          "16230",
+          "4"
+        ],
+        "kind": "observed_task_identity",
+        "task_id": "487ab7e4-3a69-4723-b22d-7fe13dec1b98",
+        "namespace": "second"
+      },
+      {
+        "from": [
+          "6c970393-31f7-41a5-8af2-5060036500d1",
+          "16120",
+          "1"
+        ],
+        "to": [
+          "6c970393-31f7-41a5-8af2-5060036500d1",
+          "16120",
+          "3"
+        ],
+        "kind": "observed_task_identity",
+        "task_id": "7e026eae-0edd-47bf-b271-71421bd88e40",
+        "namespace": "first"
+      },
+      {
+        "from": [
+          "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+          "16076",
+          "1"
+        ],
+        "to": [
+          "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+          "16076",
+          "3"
+        ],
+        "kind": "observed_task_identity",
+        "task_id": "47542b3d-f90d-484f-af1e-1751c91fa9eb",
+        "namespace": "first"
+      },
+      {
+        "from": [
+          "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+          "16076",
+          "2"
+        ],
+        "to": [
+          "cca97ac3-05d1-4054-a5aa-1f0ba40d3032",
+          "16076",
+          "4"
+        ],
+        "kind": "observed_task_identity",
+        "task_id": "1228429b-72fd-4aa6-b94c-20f9871bda1d",
+        "namespace": "second"
+      }
+    ],
+    "unresolved": [
+      {
+        "span": [
+          "2f1cd243-f32f-4329-88d0-08d9012979c8",
+          "16230",
+          "3"
+        ],
+        "status": "matched",
+        "reason": "missing/ambiguous/rejected enqueue evidence"
+      },
+      {
+        "span": [
+          "6c970393-31f7-41a5-8af2-5060036500d1",
+          "16120",
+          "4"
+        ],
+        "status": "matched",
+        "reason": "missing/ambiguous/rejected enqueue evidence"
+      }
+    ],
+    "complete": null,
+    "upstream_loss": "unknown"
+  }
+}

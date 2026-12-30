@@ -1,0 +1,47 @@
+{
+  "timestamp": "2026-12-30T22:17:03+08:00",
+  "pid": 7641,
+  "cycles_completed": 132,
+  "sample_rounds": [
+    {
+      "round": 0,
+      "sym": "rb_slot_00",
+      "result": 10000,
+      "pid": 7641,
+      "slots_after": 0
+    },
+    {
+      "round": 63,
+      "sym": "rb_slot_63",
+      "result": 10063,
+      "pid": 7641,
+      "slots_after": 0
+    },
+    {
+      "round": 64,
+      "sym": "rb_slot_64",
+      "result": 10064,
+      "pid": 7641,
+      "slots_after": 0
+    },
+    {
+      "round": 65,
+      "sym": "rb_slot_65",
+      "result": 10065,
+      "pid": 7641,
+      "slots_after": 0
+    },
+    {
+      "round": 131,
+      "sym": "rb_slot_61",
+      "result": 10131,
+      "pid": 7641,
+      "slots_after": 0
+    }
+  ],
+  "float_on_reclaimed_slot": {
+    "pid": 7641,
+    "ok": true,
+    "result": 42.5
+  }
+}

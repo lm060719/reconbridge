@@ -49,18 +49,38 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python ../scripts/generate_tool_catalog.py --check
 
+      - name: 验证源码安装、重新注册与注销
+        working-directory: .
+        run: python scripts/check_source_install.py
+
+      - name: 配置 SDK 检查所需的 Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: 配置 SDK 命令行工具 13.0 和 aapt
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '11479570'
+          packages: 'build-tools;34.0.0'
       - name: 下载实际 Tracer APK 供 SDK 工具验证
-        if: runner.os == 'Linux'
         uses: actions/download-artifact@v4
         with:
           name: ReconBridge-Tracer-debug
           path: build/sdk-smoke
-      - name: 验证真实 apkanalyzer 启动与 APK 分析
-        if: runner.os == 'Linux'
-        shell: bash
+      - name: 下载 UI 示例 APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ReconBridge-ui-demo-debug
+          path: build/sdk-smoke
+      - name: 对照原生 SDK 检查 APK 元数据、异常和输出边界
+        shell: pwsh
+        env:
+          PYTHONUTF8: "1"
         run: |
-          export RECONBRIDGE_APKANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
-          python ../scripts/check_android_tools.py ../build/sdk-smoke/app-debug.apk
+          $launcher = if ($IsWindows) { 'apkanalyzer.bat' } else { 'apkanalyzer' }
+          $env:RECONBRIDGE_APKANALYZER = (Get-Command $launcher -CommandType Application | Select-Object -First 1).Source
+          python ../scripts/check_android_tools.py ../build/sdk-smoke/app-debug.apk --demo ../build/sdk-smoke/ui-demo-debug.apk
 
   tracer:
     runs-on: ubuntu-latest
@@ -90,6 +110,16 @@ jobs:
         with:
           name: ReconBridge-Tracer-debug
           path: m5/tracer/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: 构建用于 SDK 对照的 UI 示例
+        run: ./gradlew -p ../../examples/ui-demo assembleDebug --no-daemon
+      - name: 保存 UI 示例供三平台使用
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReconBridge-ui-demo-debug
+          path: examples/ui-demo/build/outputs/apk/debug/ui-demo-debug.apk
           if-no-files-found: error
           retention-days: 14
 

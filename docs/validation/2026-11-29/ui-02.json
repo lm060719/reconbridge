@@ -1,0 +1,105 @@
+{
+  "session_id": "5972443a2221",
+  "calls": [
+    {
+      "artifact_id": "f8a066ee409e1a8c",
+      "offset": 0,
+      "receipts": [
+        {
+          "index": 0,
+          "action": "tap",
+          "input_sent": true,
+          "input_attempted": true,
+          "before_sha256": "5782d82ceb532b0999d2c95ea24ce7450cd3b29bb1c8183ac803d1816f5c2aff",
+          "ok": true,
+          "after_sha256": "9a3629a9ef4663b132c950845eb56a66c45587981b559c6642765c4cb4f2759a",
+          "business_result_verified": false
+        },
+        {
+          "index": 1,
+          "action": "assert",
+          "input_sent": false,
+          "input_attempted": false,
+          "before_sha256": "9a3629a9ef4663b132c950845eb56a66c45587981b559c6642765c4cb4f2759a",
+          "ok": false,
+          "failure_stage": "after_snapshot",
+          "error": "UI Automator produced no hierarchy XML in 2 attempts",
+          "effect_unknown": false
+        }
+      ]
+    },
+    {
+      "artifact_id": "be13b1251ffb4cb3",
+      "offset": 1,
+      "receipts": [
+        {
+          "index": 0,
+          "action": "assert",
+          "input_sent": false,
+          "input_attempted": false,
+          "before_sha256": "9a3629a9ef4663b132c950845eb56a66c45587981b559c6642765c4cb4f2759a",
+          "ok": true,
+          "after_sha256": "9a3629a9ef4663b132c950845eb56a66c45587981b559c6642765c4cb4f2759a",
+          "business_result_verified": false
+        },
+        {
+          "index": 1,
+          "action": "text",
+          "input_sent": true,
+          "input_attempted": true,
+          "before_sha256": "9a3629a9ef4663b132c950845eb56a66c45587981b559c6642765c4cb4f2759a",
+          "ok": true,
+          "after_sha256": "c3147fe4948ee0bb5693342f83001ab1272b56c8c28224b398799a1d2a77f3d3",
+          "business_result_verified": false
+        },
+        {
+          "index": 2,
+          "action": "key",
+          "input_sent": true,
+          "input_attempted": true,
+          "before_sha256": "c3147fe4948ee0bb5693342f83001ab1272b56c8c28224b398799a1d2a77f3d3",
+          "ok": true,
+          "after_sha256": "a988f2b67686a384be91ec3dc826bba2f2d059c3d9c794d95fe44c3c0da9762b",
+          "business_result_verified": false
+        },
+        {
+          "index": 3,
+          "action": "key",
+          "input_sent": true,
+          "input_attempted": true,
+          "before_sha256": "a988f2b67686a384be91ec3dc826bba2f2d059c3d9c794d95fe44c3c0da9762b",
+          "ok": true,
+          "after_sha256": "09d18943f0da0d61eeabc767c673d50b69fca6506b4ea30bfca3d7ffaf2ec043",
+          "business_result_verified": false
+        }
+      ]
+    }
+  ],
+  "preview_clicks": 0,
+  "final_clicks": 1,
+  "text_after_append": "seed-QA 42",
+  "headings_after_keys": [
+    "Submitted",
+    "Ready"
+  ],
+  "preview_boundaries": {
+    "valid_steps": [
+      50
+    ],
+    "invalid_steps": [
+      0,
+      51
+    ],
+    "valid_text_lengths": [
+      1,
+      200
+    ],
+    "invalid_text": [
+      "empty",
+      "201 characters",
+      "percent",
+      "newline",
+      "non-ASCII"
+    ]
+  }
+}

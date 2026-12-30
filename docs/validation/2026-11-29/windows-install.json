@@ -1,0 +1,39 @@
+{
+  "os": "Windows-11-10.0.26300-SP0",
+  "shell": "Windows PowerShell 5.1",
+  "payloads": {
+    "reconbridge-mcp-win64.zip": "6631f8a8199d06a593e2e6b34c02dbb76dd7ad6a00a2cc0aaf5b92f06c566eff",
+    "ReconBridge-PC-native-lifetime-win64.zip": "b2e0197b31b409f5209262cb69bb6dfa25b3efc125176e355d6586892ade16f8"
+  },
+  "checks": [
+    "v1.4.0 payload verified after fresh install",
+    "both configs point to installed executable",
+    "both skill files installed",
+    "fixture user PATH updated once",
+    "incomplete upgrade archive leaves installed payload intact",
+    "incomplete archive did not add sibling files",
+    "failed registration restores the previous payload",
+    "failed unregister preserves the executable and data",
+    "archived candidate payload verified after upgrade",
+    "old-only file removed",
+    "upgrade preserved work and tools",
+    "upgrade refreshed both registrations",
+    "upgrade kept a single PATH entry",
+    "default uninstall removed executable directory",
+    "unrelated settings preserved and both registrations removed",
+    "both installed skills removed",
+    "default uninstall preserved work and tools",
+    "original fixture user PATH restored",
+    "repeat uninstall preserved neighboring configs",
+    "explicit purge removed only fixture data directory"
+  ],
+  "source_install": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "Python 3.10.6",
+    "installed": true,
+    "reregistered": true,
+    "unregistered": true,
+    "neighbor_configs_preserved": true,
+    "work_preserved": true
+  }
+}

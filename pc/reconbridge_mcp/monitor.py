@@ -7,6 +7,7 @@ import sqlite3
 import time
 
 from .journal import Journal
+from .contracts import negotiate
 
 KEEP = 1440
 
@@ -32,8 +33,7 @@ def _number(value):
 
 def observe(get, instance):
     first = get("/health")
-    if (first.get("status") != "ok" or _number(first.get("protocol_version")) != 1
-            or _number((first.get("capabilities") or {}).get("resource_status")) != 1):
+    if first.get("status") != "ok" or negotiate(first, {"resource_status": 1})["resource_status"] != "ready":
         return {"gap": "unsupported resource protocol"}
     if first.get("service_instance_id") != instance:
         return {"gap": "service instance changed", "stop": True}
@@ -64,6 +64,11 @@ def monitor(store, project, device, instance, get, duration, interval, phase, em
             row = observe(get, instance)
         except (OSError, ValueError, TypeError, AttributeError, KeyError) as exc:
             row = {"gap": type(exc).__name__}
+        tasks = store.overview(project, device)
+        row["tasks"] = [{"id": t["task_id"], "state": t["state"], "cursor": t["cursor"], "total": t["total"],
+                         "verify": t["pending_verification"], "cleanup": len(t["pending_cleanup"])}
+                        for t in tasks if t["state"] not in ("done", "expired", "cancelled")
+                        or t["pending_verification"] or t["pending_cleanup"]][:64]
         row.update(at=time.time(), project=project, device=device, phase=phase, service_instance_id=instance)
         try:
             row["host_free_bytes"] = shutil.disk_usage(store.root).free

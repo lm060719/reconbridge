@@ -1,0 +1,35 @@
+{
+  "timestamp": "2026-12-30T22:20:13+08:00",
+  "pid": 12761,
+  "bytes_before": {
+    "pid": 12761,
+    "ok": true,
+    "hex": "2000008bc0035fd60200629e00c0221e4028601e0028611ec0035fd6810000b4220040fd42d8615e0200001402e4002f0300629e00c0221e4228631e4028601e",
+    "addr": "7aff1b0010",
+    "base": "7aff180000",
+    "offset": "30010"
+  },
+  "bytes_installed": {
+    "pid": 12761,
+    "ok": true,
+    "hex": "ece30014c0035fd60200629e00c0221e4028601e0028611ec0035fd6810000b4220040fd42d8615e0200001402e4002f0300629e00c0221e4228631e4028601e",
+    "addr": "7aff1b0010",
+    "base": "7aff180000",
+    "offset": "30010"
+  },
+  "bytes_after": {
+    "pid": 12761,
+    "ok": true,
+    "hex": "2000008bc0035fd60200629e00c0221e4028601e0028611ec0035fd6810000b4220040fd42d8615e0200001402e4002f0300629e00c0221e4228631e4028601e",
+    "addr": "7aff1b0010",
+    "base": "7aff180000",
+    "offset": "30010"
+  },
+  "restored_identical": true,
+  "c_rest": {
+    "pid": 12761,
+    "ok": true,
+    "result": 10
+  },
+  "post_ev": []
+}

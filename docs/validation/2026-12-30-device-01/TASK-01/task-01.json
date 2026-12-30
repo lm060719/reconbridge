@@ -1,0 +1,81 @@
+{
+  "timestamp": "2026-12-30T22:28:39+08:00",
+  "stale_err": "stale task revision",
+  "unconfirmed_err": "manual approval required",
+  "t1_final": {
+    "task_id": "69a9f85dcd7a4904bb3ea9a0aabaf70f",
+    "project_id": "com.example.reconbridge.fixture",
+    "device_id": "DEV-A",
+    "package": "com.example.reconbridge.fixture",
+    "created_at": 1798640919.0824337,
+    "process_instance_id": "inst-1",
+    "state": "cancelled",
+    "cursor": 1,
+    "deadline": 1798641219.0824337,
+    "budget": 2,
+    "steps": [
+      {
+        "input_summary": "read",
+        "expected": "ok",
+        "effect": false
+      },
+      {
+        "input_summary": "write",
+        "expected": "ok",
+        "effect": true
+      }
+    ],
+    "receipts": [
+      {
+        "index": 0,
+        "at": 1798640919.0993938,
+        "receipt": {
+          "ok": true,
+          "step": 0,
+          "input_attempted": false,
+          "effect_unknown": false,
+          "retryable": false,
+          "stage": "unknown",
+          "error_code": null,
+          "message": ""
+        }
+      }
+    ],
+    "effects": [],
+    "cleanup": [
+      "none"
+    ],
+    "revision": 6,
+    "updated_at": 1798640919.104002,
+    "began_at": 1798640919.0953941,
+    "pending_verification": false
+  },
+  "t2_final": {
+    "task_id": "0b2f045a512047399c05f12164ad1d3b",
+    "project_id": "com.example.reconbridge.fixture",
+    "device_id": "DEV-A",
+    "package": "com.example.reconbridge.fixture",
+    "created_at": 1798640919.0855727,
+    "process_instance_id": "inst-1",
+    "state": "cancelled",
+    "cursor": 0,
+    "deadline": 1798641219.0855727,
+    "budget": 2,
+    "steps": [
+      {
+        "input_summary": "queued",
+        "expected": "ok",
+        "effect": false
+      }
+    ],
+    "receipts": [],
+    "effects": [],
+    "cleanup": [
+      "none"
+    ],
+    "revision": 2,
+    "updated_at": 1798640919.108028,
+    "pending_verification": false
+  },
+  "dual_device_note": "BLOCKED (no DEV-B)"
+}

@@ -1,0 +1,5 @@
+{
+  "timestamp": "2026-12-30T22:27:35+08:00",
+  "check_sdk_contract_rc": 0,
+  "stdout_tail": "capabilities 0 3695 identical\nanalyze 0 12908 identical\nrender_comparison 0 49160 identical\nanalyze 2 231 identical\n"
+}

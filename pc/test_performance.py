@@ -130,3 +130,15 @@ def test_interrupted_round_keeps_earlier_sources(fake, tmp_path):
     assert data["failed_rounds"] == [0]
     assert data["performance"]["cold_start_ms"]["median"] == 321
     assert data["performance"]["rss_mib"]["n"] == 0
+
+
+def test_launch_timeout_blocks_fresh_invocation(fake, tmp_path):
+    from reconbridge_mcp.sdk import Workspace
+    calls, replies = fake
+    replies["launch"] = subprocess.TimeoutExpired("launch", 1)
+    ws = Workspace(tmp_path)
+    for _ in range(2):
+        result, = perf.sample(["a"], "org.demo", tmp_path, activity=".Main", workspace=ws)
+        assert not result["complete"]
+    assert sum(cmd[4] == "am" for cmd in calls) == 1
+    assert any(t["pending_verification"] for t in ws.overview("org.demo", "a")["tasks"])

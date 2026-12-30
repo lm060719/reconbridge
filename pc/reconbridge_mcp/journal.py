@@ -6,6 +6,7 @@ import time
 import uuid
 from contextlib import closing
 from pathlib import Path
+from .contracts import normalize_receipt
 from .review import migrate, ENV, performance, measured_rounds
 
 
@@ -201,7 +202,7 @@ class Journal:
                     self._expire_due(db, device, now, task_id)
                     rows = db.execute("""SELECT body FROM journal WHERE id IN
                         (SELECT MAX(id) FROM journal WHERE kind IN ('task','sampling')
-                         AND device=? GROUP BY kind,project,ref)""", (device,))
+                         AND device=? GROUP BY kind,project,ref)""", (device,)).fetchall()
                     for row in rows:
                         owner = json.loads(row[0])
                         if owner["task_id"] != task_id and (owner["state"] in ("reading", "verify")
@@ -227,8 +228,8 @@ class Journal:
             if data.get("confirmed") is not True or type(data.get("applied")) is not bool or not data.get("evidence_ref"):
                 raise ValueError("explicit decision and evidence required")
             applied = data["applied"]
-            receipt = dict(ok=applied, no_effect=not applied, verified=True, scope="manual",
-                           evidence_ref=data["evidence_ref"])
+            receipt = normalize_receipt(dict(ok=applied, no_effect=not applied, verified=True,
+                                             scope="manual", evidence_ref=data["evidence_ref"]))
             if state == "cancelled":
                 t["pending_verification"] = False
                 t["receipts"].append(dict(index=t["cursor"], at=now, receipt=receipt))
@@ -255,7 +256,7 @@ class Journal:
         elif action == "expire" and state in ("ready", "paused") and (now >= t["deadline"] or t["budget"] <= 0):
             t["state"] = "expired"
         elif action in ("pause", "interrupt_read") and state == "reading":
-            t["receipts"].append(dict(index=i, at=now, receipt={"ok": False, "interrupted": True}))
+            t["receipts"].append(dict(index=i, at=now, receipt=normalize_receipt({"ok": False, "interrupted": True, "stage": "read", "error_code": "READ_INTERRUPTED"})))
             t["state"] = "paused"
         elif action == "pause" and state == "ready":
             t["state"] = "paused"
@@ -290,9 +291,7 @@ class Journal:
                 receipt.update(scope="visible counter", observed_counter=observed)
             Journal.transition(t, "finish", {"receipt": receipt}, now, checked=True)
         elif action == "finish" and state in ("reading", "verify"):
-            receipt = data["receipt"]
-            if not isinstance(receipt, dict) or (receipt.get("ok") and receipt.get("no_effect")):
-                raise ValueError("invalid or contradictory receipt")
+            receipt = normalize_receipt(data["receipt"])
             counter = t["steps"][i].get("counter")
             if effect and counter and receipt.get("verified") and not checked:
                 observed = receipt.get("observed_counter")

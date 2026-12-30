@@ -1,0 +1,37 @@
+{
+  "case": "ENV-01",
+  "model": "25019PNF3C",
+  "android": "17",
+  "reference_packages": {
+    "ReconBridge-native-lifetime.zip": {
+      "sha256": "db5f263bc03855a63adf0f3e14f8f7d08b4de1a1d0f22fadb0464fdc3c5c8690",
+      "matches_archived_manifest": true
+    },
+    "ReconBridge-PC-native-lifetime-win64.zip": {
+      "sha256": "b2e0197b31b409f5209262cb69bb6dfa25b3efc125176e355d6586892ade16f8",
+      "matches_archived_manifest": true
+    }
+  },
+  "installed_arm64": {
+    "bin/reconbridge_daemon": {
+      "device_sha256": "cea4ca6442ab9919c09c544e2381dfa1e1ce2269b4b90c2b08c502f312ad89d8",
+      "zip_sha256": "cea4ca6442ab9919c09c544e2381dfa1e1ce2269b4b90c2b08c502f312ad89d8",
+      "matches_candidate": true
+    },
+    "zygisk/arm64-v8a.so": {
+      "device_sha256": "ee8fc0569b63e7574bd06ee41ceebb900ea941690e895a4949b3480bb4e452f4",
+      "zip_sha256": "ee8fc0569b63e7574bd06ee41ceebb900ea941690e895a4949b3480bb4e452f4",
+      "matches_candidate": true
+    }
+  },
+  "running_daemon": {
+    "pid": 12379,
+    "exe_sha256": "cea4ca6442ab9919c09c544e2381dfa1e1ce2269b4b90c2b08c502f312ad89d8",
+    "matches_candidate": true
+  },
+  "installed_tracer": {
+    "device_apk_sha256": "42be670fbf6df6ebc539596f98316e28ece1e474d90a07d682eac9340c38ce98",
+    "candidate_apk_sha256": "42be670fbf6df6ebc539596f98316e28ece1e474d90a07d682eac9340c38ce98",
+    "matches_candidate": true
+  }
+}

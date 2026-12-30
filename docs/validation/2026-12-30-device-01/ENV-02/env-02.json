@@ -1,0 +1,260 @@
+{
+  "timestamp": "2026-12-30T22:16:13+08:00",
+  "pid1_main": 6866,
+  "pid1_worker": 6917,
+  "pid2_main": 7339,
+  "r_main1": {
+    "pid": 6866,
+    "ok": true,
+    "result": 555
+  },
+  "r_work1": {
+    "pid": 6917,
+    "ok": true,
+    "result": 555
+  },
+  "r_main2": {
+    "pid": 7339,
+    "ok": true,
+    "result": 555
+  },
+  "control_runtime": {
+    "count": 0,
+    "package": "com.example.reconbridge.control",
+    "processes": []
+  },
+  "post_restart_status": {
+    "count": 2,
+    "package": "com.example.reconbridge.fixture",
+    "processes": [
+      {
+        "connected": true,
+        "kind": "native",
+        "live_reconcile": true,
+        "package": "com.example.reconbridge.fixture",
+        "process": "com.example.reconbridge.fixture",
+        "runtime": {
+          "config_revision": 1,
+          "configuration": {
+            "changed": false,
+            "config_revision": 1,
+            "jni_restart_required": false,
+            "native_targets": 1,
+            "semantics": "future_invocations; in-flight calls retain prior config",
+            "status": "applied"
+          },
+          "engine": {
+            "name": "shadowhook",
+            "status": "ready",
+            "symbol_resolution": "loader_snapshot_poll"
+          },
+          "history_evicted": 0,
+          "history_truncated": false,
+          "hooks": [
+            {
+              "active": true,
+              "config_index": 0,
+              "detail": {
+                "address": "0x7b08933010",
+                "code": 0,
+                "library_generation": 481
+              },
+              "generation": 1,
+              "id": "env02_add",
+              "lib": "librb_fixture.so",
+              "offset": null,
+              "requested": {
+                "action": {
+                  "ret_value": 555,
+                  "type": "replace_ret"
+                },
+                "capture": {
+                  "args": [
+                    {
+                      "index": 0,
+                      "type": "int"
+                    }
+                  ],
+                  "ret": {
+                    "capture": true,
+                    "type": "int"
+                  }
+                },
+                "id": "env02_add",
+                "kind": "native",
+                "lib": "librb_fixture.so",
+                "signature": {
+                  "args": [
+                    "int64",
+                    "int64"
+                  ],
+                  "ret": "int64"
+                },
+                "symbol": "rb_add"
+              },
+              "slot": 0,
+              "status": "installed",
+              "symbol": "rb_add"
+            }
+          ],
+          "ingress_guard_capacity": 4096,
+          "ingress_guards": 1,
+          "installation_scope": "process_lifetime",
+          "jni_observers": [],
+          "kind": "native",
+          "live_disable": true,
+          "live_reconcile": true,
+          "live_unhook": true,
+          "loader": {
+            "continuous": true,
+            "events_dropped": 0,
+            "fini_code": 0,
+            "init_code": 0,
+            "latest_seq": 484,
+            "loaded_images": 478,
+            "mechanism": "shadowhook_linker_fini_init",
+            "scope": "linker managed images; raw munmap/custom loaders excluded",
+            "snapshot_interval_ms": 150,
+            "status": "installed"
+          },
+          "native_float_abi": {
+            "explicit_signature": true,
+            "max_args": 8,
+            "types": [
+              "float",
+              "double"
+            ],
+            "version": 1
+          },
+          "native_status_version": 3,
+          "physical_unhook": true,
+          "pid": 7339,
+          "process": "com.example.reconbridge.fixture",
+          "process_instance": "7339-646-924525324",
+          "removal_mode": "physical_after_drain",
+          "retained_hooks": [],
+          "revision": 7,
+          "slot_capacity": 64,
+          "slots_used": 1,
+          "unload_tracking": true
+        },
+        "runtime_command": false,
+        "status_updated_at": 1798640173885
+      },
+      {
+        "connected": true,
+        "kind": "native",
+        "live_reconcile": true,
+        "package": "com.example.reconbridge.fixture",
+        "process": "com.example.reconbridge.fixture:worker",
+        "runtime": {
+          "config_revision": 1,
+          "configuration": {
+            "changed": false,
+            "config_revision": 1,
+            "jni_restart_required": false,
+            "native_targets": 1,
+            "semantics": "future_invocations; in-flight calls retain prior config",
+            "status": "applied"
+          },
+          "engine": {
+            "name": "shadowhook",
+            "status": "ready",
+            "symbol_resolution": "loader_snapshot_poll"
+          },
+          "history_evicted": 0,
+          "history_truncated": false,
+          "hooks": [
+            {
+              "active": true,
+              "config_index": 0,
+              "detail": {
+                "address": "0x7b99b39010",
+                "code": 0,
+                "library_generation": 469
+              },
+              "generation": 1,
+              "id": "env02_add",
+              "lib": "librb_fixture.so",
+              "offset": null,
+              "requested": {
+                "action": {
+                  "ret_value": 555,
+                  "type": "replace_ret"
+                },
+                "capture": {
+                  "args": [
+                    {
+                      "index": 0,
+                      "type": "int"
+                    }
+                  ],
+                  "ret": {
+                    "capture": true,
+                    "type": "int"
+                  }
+                },
+                "id": "env02_add",
+                "kind": "native",
+                "lib": "librb_fixture.so",
+                "signature": {
+                  "args": [
+                    "int64",
+                    "int64"
+                  ],
+                  "ret": "int64"
+                },
+                "symbol": "rb_add"
+              },
+              "slot": 0,
+              "status": "installed",
+              "symbol": "rb_add"
+            }
+          ],
+          "ingress_guard_capacity": 4096,
+          "ingress_guards": 1,
+          "installation_scope": "process_lifetime",
+          "jni_observers": [],
+          "kind": "native",
+          "live_disable": true,
+          "live_reconcile": true,
+          "live_unhook": true,
+          "loader": {
+            "continuous": true,
+            "events_dropped": 0,
+            "fini_code": 0,
+            "init_code": 0,
+            "latest_seq": 472,
+            "loaded_images": 466,
+            "mechanism": "shadowhook_linker_fini_init",
+            "scope": "linker managed images; raw munmap/custom loaders excluded",
+            "snapshot_interval_ms": 150,
+            "status": "installed"
+          },
+          "native_float_abi": {
+            "explicit_signature": true,
+            "max_args": 8,
+            "types": [
+              "float",
+              "double"
+            ],
+            "version": 1
+          },
+          "native_status_version": 3,
+          "physical_unhook": true,
+          "pid": 7429,
+          "process": "com.example.reconbridge.fixture:worker",
+          "process_instance": "7429-646-993641158",
+          "removal_mode": "physical_after_drain",
+          "retained_hooks": [],
+          "revision": 7,
+          "slot_capacity": 64,
+          "slots_used": 1,
+          "unload_tracking": true
+        },
+        "runtime_command": false,
+        "status_updated_at": 1798640173952
+      }
+    ]
+  }
+}

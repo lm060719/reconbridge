@@ -1,0 +1,63 @@
+{
+  "timestamp": "2026-12-30T21:37:14+08:00",
+  "session_id": "42bcafd519f0",
+  "foreground_capture": {
+    "artifact_id": "2bafc905e1c3e3b5",
+    "session_id": "42bcafd519f0",
+    "package": "com.reconbridge.uidemo",
+    "kind": "ui_snapshot",
+    "created_at": 1798637821856,
+    "files": {
+      "hierarchy.json": {
+        "bytes": 5058,
+        "sha256": "d1af2d4f79fbd3bd35f2e79607b7003e116e338cfccf421a08d62f5d669b4117"
+      },
+      "hierarchy.xml": {
+        "bytes": 4270,
+        "sha256": "ceecc103ca5f47529a0fb32525d06fd333a777d6084842c7bc4940565f3e42e2"
+      },
+      "screenshot.png": {
+        "bytes": 101604,
+        "sha256": "42fa28c45cc09321d82616c5f961092c8ee7a48bf80ccdac94567634d27a4c60"
+      }
+    },
+    "ok": true,
+    "hierarchy_sha256": "c75bc5baf119680aa917e65c30c68378c9be4f90231b44c0d3389ca1dfd2cac6",
+    "node_count": 11,
+    "serial": "DEV-A",
+    "atomic_snapshot": false,
+    "attachment_bytes": 110932,
+    "artifact_dir": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\.investigations\\42bcafd519f0.workflow\\2bafc905e1c3e3b5"
+  },
+  "password_node": {
+    "class": "android.widget.EditText",
+    "content-desc": "",
+    "resource-id": "com.reconbridge.uidemo:id/password",
+    "text": "[redacted]",
+    "package": "com.reconbridge.uidemo",
+    "bounds": "[60,930][1380,1099]",
+    "clickable": true,
+    "enabled": true,
+    "password": true,
+    "focused": false,
+    "scrollable": false,
+    "rect": [
+      60,
+      930,
+      1380,
+      1099
+    ]
+  },
+  "background_capture": {
+    "artifact_id": "d9baa1b02d45f976",
+    "session_id": "42bcafd519f0",
+    "package": "com.reconbridge.uidemo",
+    "kind": "ui_snapshot",
+    "created_at": 1798637828052,
+    "files": {},
+    "ok": false,
+    "error": "target package is absent from the visible hierarchy",
+    "attachment_bytes": 0,
+    "artifact_dir": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\.investigations\\42bcafd519f0.workflow\\d9baa1b02d45f976"
+  }
+}

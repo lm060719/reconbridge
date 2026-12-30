@@ -1,0 +1,28 @@
+name: Studio offline contract
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04, macos-latest]
+        python: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r pc/requirements.txt -r pc/requirements-studio.txt "setuptools>=77" wheel
+      - run: python -m pytest -q test_sdk_contract.py test_workspace.py test_trace_metrics.py test_dependencies.py test_studio_extended.py
+        working-directory: pc
+      - run: python scripts/package_sdk.py
+      - run: python scripts/package_studio.py
+      - run: python scripts/check_sdk_contract.py
+      - run: python scripts/package_candidate.py

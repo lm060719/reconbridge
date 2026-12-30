@@ -2,6 +2,8 @@
 
 # ReconBridge 项目索引
 
+规划文档见 [发展路线图、风险与验收标准](docs/ROADMAP.md)。
+
 > 本文件是整个仓库的**导航地图**：按模块列出每个目录与关键文件的职责，方便人或 AI agent 快速定位。
 > 上手请先读 [`AGENTS_QUICKSTART.md`](AGENTS_QUICKSTART.md)（全部 MCP 工具签名 + 工作流），背景见 [`README.md`](README.md)。
 > 维护提示:新增/移动源码文件后，更新对应小节的一行描述即可。

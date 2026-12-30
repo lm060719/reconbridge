@@ -1,0 +1,293 @@
+{
+  "timestamp": "2026-12-30T22:18:05+08:00",
+  "pid": 10377,
+  "dual_cl": {
+    "pid": 10377,
+    "ok": true,
+    "rc1": 0,
+    "rc2": 0,
+    "r1": 105,
+    "r2": 205,
+    "unreg1": 0,
+    "r2_after": 206
+  },
+  "worker_reg": {
+    "pid": 10421,
+    "ok": true,
+    "rc": 0,
+    "call": 107
+  },
+  "bindings": {
+    "address_check_scope": "query-time proc maps; mappings/reloads do not prove current JNI binding",
+    "available": 2,
+    "bindings": [
+      {
+        "address": "0x7b002b3268",
+        "address_mapping": "mapped",
+        "binding_status": "unregistered",
+        "class": "com.example.reconbridge.fixture.DynJniClass",
+        "class_id": "6",
+        "class_identity_verified": true,
+        "connection_id": 31,
+        "current_binding_verified": false,
+        "hook_id": "__rb_jni",
+        "mapping_seq": 153,
+        "method": "dynNative",
+        "module": "/data/app/~~qbrBaak1XPA3lndtwMqQTQ==/com.example.reconbridge.fixture-KdeEX81keesUy9fEjrqeGA==/lib/arm64/librb_fixture.so",
+        "module_base": "0x7b00282000",
+        "observation_order": 499,
+        "observation_seq": 15,
+        "observer_version": 2,
+        "offset": "0x31268",
+        "package": "com.example.reconbridge.fixture",
+        "pid": 10377,
+        "process": "com.example.reconbridge.fixture",
+        "process_instance": "10377-756-375502053",
+        "registration_count": 1,
+        "registration_truncated": false,
+        "result": 0,
+        "runtime_connected": true,
+        "signature": "(I)I",
+        "source": "RegisterNatives",
+        "state_changed_seq": 155,
+        "symbol": "",
+        "tid": 10787,
+        "ts": 1798640286301,
+        "type": "jni_registration"
+      },
+      {
+        "address": "0x7b002b3270",
+        "address_mapping": "mapped",
+        "binding_status": "observed_registered",
+        "class": "com.example.reconbridge.fixture.DynJniClass",
+        "class_id": "7",
+        "class_identity_verified": true,
+        "connection_id": 31,
+        "current_binding_verified": false,
+        "hook_id": "__rb_jni",
+        "mapping_seq": 154,
+        "method": "dynNative",
+        "module": "/data/app/~~qbrBaak1XPA3lndtwMqQTQ==/com.example.reconbridge.fixture-KdeEX81keesUy9fEjrqeGA==/lib/arm64/librb_fixture.so",
+        "module_base": "0x7b00282000",
+        "observation_order": 500,
+        "observation_seq": 16,
+        "observer_version": 2,
+        "offset": "0x31270",
+        "package": "com.example.reconbridge.fixture",
+        "pid": 10377,
+        "process": "com.example.reconbridge.fixture",
+        "process_instance": "10377-756-375502053",
+        "registration_count": 1,
+        "registration_truncated": false,
+        "result": 0,
+        "runtime_connected": true,
+        "signature": "(I)I",
+        "source": "RegisterNatives",
+        "symbol": "",
+        "tid": 10787,
+        "ts": 1798640286302,
+        "type": "jni_registration"
+      }
+    ],
+    "cache": {
+      "capacity": 4096,
+      "count": 156,
+      "cursor_only": false,
+      "cursor_reset": false,
+      "earliest_seq": 1,
+      "integrity_scope": "daemon_ingress",
+      "latest_seq": 156,
+      "limit_truncated": false,
+      "lost_before_cursor": 0,
+      "overwritten_total": 0,
+      "retained": 156,
+      "stream_id": "89154963870-2505220631",
+      "subscriber_dropped_total": 0,
+      "subscribers": [],
+      "truncated": false,
+      "upstream_loss": "unknown"
+    },
+    "count": 2,
+    "coverage": "observed registration lifecycle; excludes earlier registrations and static resolution; concurrent VM operations and upstream loss may leave state uncertain",
+    "current_bindings_verified": false,
+    "mapping_cache": {
+      "capacity": 4096,
+      "evicted_total": 0,
+      "latest_seq": 156,
+      "retained": 94
+    },
+    "mapping_version": 3,
+    "package": "com.example.reconbridge.fixture",
+    "result_truncated": false,
+    "runtime_status": {
+      "count": 2,
+      "package": "com.example.reconbridge.fixture",
+      "processes": [
+        {
+          "connected": true,
+          "kind": "native",
+          "live_reconcile": true,
+          "package": "com.example.reconbridge.fixture",
+          "process": "com.example.reconbridge.fixture",
+          "runtime": {
+            "config_revision": 0,
+            "configuration": {
+              "changed": false,
+              "config_revision": 0,
+              "jni_restart_required": false,
+              "native_targets": 0,
+              "semantics": "future_invocations; in-flight calls retain prior config",
+              "status": "applied"
+            },
+            "engine": {
+              "name": "shadowhook",
+              "status": "ready",
+              "symbol_resolution": "loader_snapshot_poll"
+            },
+            "history_evicted": 0,
+            "history_truncated": false,
+            "hooks": [],
+            "ingress_guard_capacity": 4096,
+            "ingress_guards": 0,
+            "installation_scope": "process_lifetime",
+            "jni_observers": [
+              {
+                "class_capacity": 1024,
+                "class_identity": "bounded_weak_reference",
+                "coverage": "future_registration_lifecycle_on_current_JNI_table",
+                "id": "__rb_jni",
+                "kind": "jni",
+                "live_unhook": false,
+                "observer_version": 2,
+                "process_instance": "10377-756-375502053",
+                "register_natives": "installed",
+                "status": "installed",
+                "unregister_natives": "installed"
+              }
+            ],
+            "kind": "native",
+            "live_disable": true,
+            "live_reconcile": true,
+            "live_unhook": true,
+            "loader": {
+              "continuous": true,
+              "events_dropped": 0,
+              "fini_code": 0,
+              "init_code": 0,
+              "latest_seq": 484,
+              "loaded_images": 478,
+              "mechanism": "shadowhook_linker_fini_init",
+              "scope": "linker managed images; raw munmap/custom loaders excluded",
+              "snapshot_interval_ms": 150,
+              "status": "installed"
+            },
+            "native_float_abi": {
+              "explicit_signature": true,
+              "max_args": 8,
+              "types": [
+                "float",
+                "double"
+              ],
+              "version": 1
+            },
+            "native_status_version": 3,
+            "physical_unhook": true,
+            "pid": 10377,
+            "process": "com.example.reconbridge.fixture",
+            "process_instance": "10377-756-372029710",
+            "removal_mode": "physical_after_drain",
+            "retained_hooks": [],
+            "revision": 4,
+            "slot_capacity": 64,
+            "slots_used": 0,
+            "unload_tracking": true
+          },
+          "runtime_command": false,
+          "status_updated_at": 1798640283328
+        },
+        {
+          "connected": true,
+          "kind": "native",
+          "live_reconcile": true,
+          "package": "com.example.reconbridge.fixture",
+          "process": "com.example.reconbridge.fixture:worker",
+          "runtime": {
+            "config_revision": 0,
+            "configuration": {
+              "changed": false,
+              "config_revision": 0,
+              "jni_restart_required": false,
+              "native_targets": 0,
+              "semantics": "future_invocations; in-flight calls retain prior config",
+              "status": "applied"
+            },
+            "engine": {
+              "name": "shadowhook",
+              "status": "ready",
+              "symbol_resolution": "loader_snapshot_poll"
+            },
+            "history_evicted": 0,
+            "history_truncated": false,
+            "hooks": [],
+            "ingress_guard_capacity": 4096,
+            "ingress_guards": 0,
+            "installation_scope": "process_lifetime",
+            "jni_observers": [
+              {
+                "class_capacity": 1024,
+                "class_identity": "bounded_weak_reference",
+                "coverage": "future_registration_lifecycle_on_current_JNI_table",
+                "id": "__rb_jni",
+                "kind": "jni",
+                "live_unhook": false,
+                "observer_version": 2,
+                "process_instance": "10421-756-433555126",
+                "register_natives": "installed",
+                "status": "installed",
+                "unregister_natives": "installed"
+              }
+            ],
+            "kind": "native",
+            "live_disable": true,
+            "live_reconcile": true,
+            "live_unhook": true,
+            "loader": {
+              "continuous": true,
+              "events_dropped": 0,
+              "fini_code": 0,
+              "init_code": 0,
+              "latest_seq": 472,
+              "loaded_images": 466,
+              "mechanism": "shadowhook_linker_fini_init",
+              "scope": "linker managed images; raw munmap/custom loaders excluded",
+              "snapshot_interval_ms": 150,
+              "status": "installed"
+            },
+            "native_float_abi": {
+              "explicit_signature": true,
+              "max_args": 8,
+              "types": [
+                "float",
+                "double"
+              ],
+              "version": 1
+            },
+            "native_status_version": 3,
+            "physical_unhook": true,
+            "pid": 10421,
+            "process": "com.example.reconbridge.fixture:worker",
+            "process_instance": "10421-756-427306741",
+            "removal_mode": "physical_after_drain",
+            "retained_hooks": [],
+            "revision": 4,
+            "slot_capacity": 64,
+            "slots_used": 0,
+            "unload_tracking": true
+          },
+          "runtime_command": false,
+          "status_updated_at": 1798640283387
+        }
+      ]
+    }
+  }
+}

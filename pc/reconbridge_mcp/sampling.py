@@ -124,7 +124,21 @@ def main(args):
     parser.add_argument("--interval", type=float, default=1)
     parser.add_argument("--timeout", type=float, default=60)
     opts = parser.parse_args(args)
-    results = sample_devices(opts.device, opts.package, opts.out, count=opts.count,
-                             interval=opts.interval, timeout=opts.timeout)
+    from .settings import settings
+    from .workspace import Workspace
+    from .performance import validate_targets
+    validate_targets(opts.device, opts.package)
+    workspace = Workspace(settings.workdir / ".studio")
+    stop = threading.Event()
+    def one(serial):
+        return workspace.observe(opts.package, serial, opts.package, "memory", opts.timeout,
+            lambda: sample_devices([serial], opts.package, opts.out, count=opts.count,
+                                   interval=opts.interval, timeout=opts.timeout, cancel=stop)[0])
+    with ThreadPoolExecutor(max_workers=len(opts.device)) as pool:
+        try:
+            results = list(pool.map(one, opts.device))
+        except KeyboardInterrupt:
+            stop.set()
+            raise
     print(json.dumps(results, indent=2))
     return 0 if all(item["complete"] for item in results) else 1

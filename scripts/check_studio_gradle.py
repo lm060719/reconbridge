@@ -50,9 +50,12 @@ if (project.hasProperty("additionalLibrary")) {
             flags = ["-PadditionalLibrary=" + extra] if extra else []
             subprocess.run([gradle, "--offline", "--no-daemon", "--no-configuration-cache",
                             "-I", str(ROOT / "scripts/studio-dependencies.gradle"),
-                            ":app:studioReleaseDependencies", "--quiet", *flags],
+                            ":app:studioReleaseDependencies", "--quiet", "-PstudioArtifactHashes=true", *flags],
                            cwd=root, check=True, timeout=120)
             graphs.append(json.loads((folder / "build/reports/studio/releaseRuntimeClasspath.json").read_bytes()))
+        import hashlib
+        artifact = repo / "example/base/1/base-1.jar"
+        assert graphs[0]["nodes"]["example:base:1"]["artifact_sha256"] == [hashlib.sha256(artifact.read_bytes()).hexdigest()]
         sys.path.insert(0, str(ROOT / "pc"))
         from reconbridge_mcp import sdk
         reports = [sdk.with_dependencies({"session": {}}, graph) for graph in graphs]

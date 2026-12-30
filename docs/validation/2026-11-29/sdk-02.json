@@ -1,0 +1,126 @@
+{
+  "case": "SDK-02",
+  "session_id": "f3f3d71d9ff2",
+  "device": "25019PNF3C / Android 17",
+  "decoder": "Perfetto Trace protobuf from Python perfetto 0.59.1",
+  "requested_categories": [
+    "sched",
+    "freq",
+    "view",
+    "input"
+  ],
+  "runs": [
+    {
+      "seconds": 1,
+      "buffer_mb": 1,
+      "artifact_id": "325b8f774f5a0f46",
+      "files": {
+        "trace.perfetto-trace": {
+          "bytes": 182644,
+          "sha256": "ef62480f3bba3a676d2e5baf6380cabca65307f98fe07d1ff64d9ca3314ff7ff"
+        }
+      },
+      "activity": [],
+      "parser": {
+        "packets": 57,
+        "ftrace_packets": 36,
+        "selected_event_counts": {
+          "print": 1007,
+          "cpu_frequency": 158
+        },
+        "compact_sched_switches": 4592,
+        "atrace_categories_from_embedded_config": [
+          "freq",
+          "input",
+          "sched",
+          "view"
+        ]
+      }
+    },
+    {
+      "seconds": 10,
+      "buffer_mb": 8,
+      "artifact_id": "fdaf30b5952cf68f",
+      "files": {
+        "trace.perfetto-trace": {
+          "bytes": 2150518,
+          "sha256": "416debeaece3182a8e74111403059077becc864a5924a06f85c28afef0004a93"
+        }
+      },
+      "activity": [
+        {
+          "activity": ".DemoActivity",
+          "elapsed_seconds": 2.31
+        },
+        {
+          "activity": ".FormActivity",
+          "elapsed_seconds": 2.36
+        }
+      ],
+      "parser": {
+        "packets": 660,
+        "ftrace_packets": 577,
+        "selected_event_counts": {
+          "cpu_frequency": 1960,
+          "print": 17416
+        },
+        "compact_sched_switches": 53256,
+        "atrace_categories_from_embedded_config": [
+          "freq",
+          "input",
+          "sched",
+          "view"
+        ]
+      }
+    },
+    {
+      "seconds": 60,
+      "buffer_mb": 32,
+      "artifact_id": "91d8745df20da2e6",
+      "files": {
+        "trace.perfetto-trace": {
+          "bytes": 8427803,
+          "sha256": "6e789bc8beea600454ba9fb7b1f4b30eb5aa1f66474fb4a50727a2665b9c8e28"
+        }
+      },
+      "activity": [],
+      "parser": {
+        "packets": 3265,
+        "ftrace_packets": 2933,
+        "selected_event_counts": {
+          "print": 40634,
+          "cpu_frequency": 12120
+        },
+        "compact_sched_switches": 235913,
+        "atrace_categories_from_embedded_config": [
+          "freq",
+          "input",
+          "sched",
+          "view"
+        ]
+      }
+    }
+  ],
+  "invalid_parameters_rejected": [
+    [
+      0,
+      8
+    ],
+    [
+      61,
+      8
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      33
+    ]
+  ],
+  "missing_command_verified": true,
+  "owned_remote_files_removed": true,
+  "unrelated_witness_preserved_through_success_and_failure": true,
+  "scope": "System-wide trace. Packet and event counts are structural observations only. An enabled atrace category does not prove a category-specific event occurred."
+}

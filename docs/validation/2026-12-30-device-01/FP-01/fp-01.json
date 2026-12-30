@@ -1,0 +1,119 @@
+{
+  "timestamp": "2026-12-30T22:22:35+08:00",
+  "pid": 16803,
+  "replace_arg": {
+    "pid": 16803,
+    "ok": true,
+    "result": 6.5
+  },
+  "replace_ptr_mix": {
+    "pid": 16803,
+    "ok": true,
+    "result": 17.75
+  },
+  "replace_ret": {
+    "pid": 16803,
+    "ok": true,
+    "result": 2.5
+  },
+  "events": [
+    {
+      "action": "replace_arg",
+      "args": [
+        {
+          "index": 0,
+          "type": "int",
+          "value": 2
+        },
+        {
+          "bits": "0x3fa00000",
+          "index": 1,
+          "type": "float",
+          "value": 1.25
+        },
+        {
+          "bits": "0x400a000000000000",
+          "index": 2,
+          "type": "double",
+          "value": 3.25
+        }
+      ],
+      "hook_id": "fp01_mix",
+      "lib": "librb_fixture.so",
+      "native_config_revision": 1,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 16803,
+      "ret": {
+        "bits": "0x401a000000000000",
+        "type": "double",
+        "value": 6.5
+      },
+      "seq": 2243005,
+      "stream_id": "89154941839-1917340955",
+      "symbol": "rb_mix",
+      "tid": 16956,
+      "ts": 1798640556194
+    },
+    {
+      "action": "replace_arg",
+      "args": [
+        {
+          "index": 0,
+          "type": "int",
+          "value": 2
+        },
+        {
+          "index": 1,
+          "type": "ptr",
+          "value": "0x7af511e5f8"
+        },
+        {
+          "bits": "0x40200000",
+          "index": 2,
+          "type": "float",
+          "value": 2.5
+        },
+        {
+          "bits": "0x400a000000000000",
+          "index": 3,
+          "type": "double",
+          "value": 3.25
+        }
+      ],
+      "hook_id": "fp01_ptr",
+      "lib": "librb_fixture.so",
+      "native_config_revision": 1,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 16803,
+      "ret": {
+        "bits": "0x4031c00000000000",
+        "type": "double",
+        "value": 17.75
+      },
+      "seq": 2243006,
+      "stream_id": "89154941839-1917340955",
+      "symbol": "rb_mix_ptr",
+      "tid": 16963,
+      "ts": 1798640556241
+    },
+    {
+      "action": "replace_ret",
+      "args": [],
+      "hook_id": "fp01_mix",
+      "lib": "librb_fixture.so",
+      "native_config_revision": 2,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 16803,
+      "ret": {
+        "bits": "0x401b000000000000",
+        "type": "double",
+        "value": 6.75
+      },
+      "seq": 2243007,
+      "stream_id": "89154941839-1917340955",
+      "symbol": "rb_mix",
+      "tid": 16977,
+      "ts": 1798640556827
+    }
+  ]
+}

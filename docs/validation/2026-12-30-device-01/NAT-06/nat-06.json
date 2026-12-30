@@ -1,0 +1,69 @@
+{
+  "timestamp": "2026-12-30T22:20:29+08:00",
+  "pid": 12761,
+  "cases": {
+    "dup_id_in_batch": {
+      "resp": {
+        "hot_injected": 2,
+        "installed": [
+          {
+            "id": "d1"
+          },
+          {
+            "id": "d1"
+          }
+        ],
+        "note": "配置已写入，并已实时同步到 2 个 Runtime 连接；实际安装/停用结果请查询 runtime_hook_status",
+        "ok": true,
+        "package": "com.example.reconbridge.fixture",
+        "runtime_effect_confirmed": false
+      },
+      "valid_add_result": 77
+    },
+    "over_8_args": {
+      "resp": {
+        "hot_injected": 2,
+        "installed": [
+          {
+            "id": "bad9"
+          }
+        ],
+        "note": "配置已写入，并已实时同步到 2 个 Runtime 连接；实际安装/停用结果请查询 runtime_hook_status",
+        "ok": true,
+        "package": "com.example.reconbridge.fixture",
+        "runtime_effect_confirmed": false
+      },
+      "valid_add_result": 77
+    },
+    "bad_type": {
+      "resp": {
+        "hot_injected": 2,
+        "installed": [
+          {
+            "id": "badt"
+          }
+        ],
+        "note": "配置已写入，并已实时同步到 2 个 Runtime 连接；实际安装/停用结果请查询 runtime_hook_status",
+        "ok": true,
+        "package": "com.example.reconbridge.fixture",
+        "runtime_effect_confirmed": false
+      },
+      "valid_add_result": 77
+    },
+    "alias_sym_off": {
+      "resp": {
+        "hot_injected": 2,
+        "installed": [
+          {
+            "id": "alias_off"
+          }
+        ],
+        "note": "配置已写入，并已实时同步到 2 个 Runtime 连接；实际安装/停用结果请查询 runtime_hook_status",
+        "ok": true,
+        "package": "com.example.reconbridge.fixture",
+        "runtime_effect_confirmed": false
+      },
+      "valid_add_result": 77
+    }
+  }
+}

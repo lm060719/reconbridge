@@ -1,0 +1,65 @@
+{
+  "schema_version": 2,
+  "session": {
+    "session_id": "5dccc52fabe4433fb0e3207559985dae",
+    "package": "com.example.reconbridge.fixture",
+    "device_id": "DEV-A",
+    "transport": "adb",
+    "created_at": 1798640930493
+  },
+  "events": [
+    {
+      "pid": 23421,
+      "java_mb": 1.6328125,
+      "native_mb": 11.39453125,
+      "pss_mib": 69.5859375,
+      "rss_mib": 251.384765625,
+      "source": "Android",
+      "kind": "meminfo",
+      "clock": "host_ms",
+      "timestamp": 1798640930562,
+      "event_id": "5dccc52fabe4433fb0e3207559985dae-0",
+      "device_id": "DEV-A"
+    },
+    {
+      "pid": 23421,
+      "java_mb": 1.671875,
+      "native_mb": 11.39453125,
+      "pss_mib": 69.68359375,
+      "rss_mib": 252.091796875,
+      "source": "Android",
+      "kind": "meminfo",
+      "clock": "host_ms",
+      "timestamp": 1798640931643,
+      "event_id": "5dccc52fabe4433fb0e3207559985dae-1",
+      "device_id": "DEV-A"
+    },
+    {
+      "pid": 23421,
+      "java_mb": 1.671875,
+      "native_mb": 11.39453125,
+      "pss_mib": 69.6796875,
+      "rss_mib": 252.087890625,
+      "source": "Android",
+      "kind": "meminfo",
+      "clock": "host_ms",
+      "timestamp": 1798640932721,
+      "event_id": "5dccc52fabe4433fb0e3207559985dae-2",
+      "device_id": "DEV-A"
+    }
+  ],
+  "gaps": [],
+  "complete": true,
+  "scope": "host-observed dumpsys meminfo samples",
+  "requested": 3,
+  "interval_s": 1.0,
+  "timeout_s": 60,
+  "runs": [
+    {
+      "ok": true,
+      "complete": true,
+      "peak_memory_mb": 252.091796875,
+      "event_id": "5dccc52fabe4433fb0e3207559985dae-1"
+    }
+  ]
+}

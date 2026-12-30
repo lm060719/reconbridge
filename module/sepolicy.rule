@@ -8,6 +8,7 @@
 # 我们的动态 hook 靠这条链路取本包配置 + libshadowhook.so，并回传命中事件。
 
 allow appdomain ksu unix_stream_socket connectto
+allow zygote ksu unix_stream_socket connectto
 allow untrusted_app ksu unix_stream_socket connectto
 allow untrusted_app_all ksu unix_stream_socket connectto
 allow priv_app ksu unix_stream_socket connectto

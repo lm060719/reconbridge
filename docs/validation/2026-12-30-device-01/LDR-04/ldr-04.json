@@ -1,0 +1,148 @@
+{
+  "timestamp": "2026-12-30T22:21:49+08:00",
+  "pid": 12761,
+  "call_outer": {
+    "pid": 12761,
+    "ok": true,
+    "result": 601
+  },
+  "close_rc": {
+    "pid": 12761,
+    "ok": true,
+    "rc": 0
+  },
+  "loader_events": [
+    {
+      "executable_ranges": [
+        [
+          "0x7b8d182580",
+          "0x7b8d182640"
+        ]
+      ],
+      "kind": "native_loader",
+      "library_generation": 585,
+      "loader_seq": 791,
+      "module": "/data/app/~~qbrBaak1XPA3lndtwMqQTQ==/com.example.reconbridge.fixture-KdeEX81keesUy9fEjrqeGA==/lib/arm64/librb_dep.so",
+      "module_base": "0x7b8d181000",
+      "observation_order": 700,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "process_instance": "12761-885-374864348",
+      "seq": 2242020,
+      "source": "shadowhook_init_post",
+      "stream_id": "89154941839-1917340955",
+      "ts": 1798640508495,
+      "type": "native_library_loaded"
+    },
+    {
+      "executable_ranges": [
+        [
+          "0x7b8d14c6f8",
+          "0x7b8d14c810"
+        ]
+      ],
+      "kind": "native_loader",
+      "library_generation": 584,
+      "loader_seq": 792,
+      "module": "/data/app/~~qbrBaak1XPA3lndtwMqQTQ==/com.example.reconbridge.fixture-KdeEX81keesUy9fEjrqeGA==/lib/arm64/librb_outer.so",
+      "module_base": "0x7b8d14b000",
+      "observation_order": 701,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "process_instance": "12761-885-374864348",
+      "seq": 2242021,
+      "source": "shadowhook_init_post",
+      "stream_id": "89154941839-1917340955",
+      "ts": 1798640508495,
+      "type": "native_library_loaded"
+    },
+    {
+      "executable_ranges": [
+        [
+          "0x7b8d14c6f8",
+          "0x7b8d14c810"
+        ]
+      ],
+      "kind": "native_loader",
+      "library_generation": 584,
+      "loader_seq": 793,
+      "module": "/data/app/~~qbrBaak1XPA3lndtwMqQTQ==/com.example.reconbridge.fixture-KdeEX81keesUy9fEjrqeGA==/lib/arm64/librb_outer.so",
+      "module_base": "0x7b8d14b000",
+      "observation_order": 702,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "process_instance": "12761-885-374864348",
+      "seq": 2242024,
+      "source": "shadowhook_fini_pre",
+      "stream_id": "89154941839-1917340955",
+      "ts": 1798640508692,
+      "type": "native_library_unloading"
+    },
+    {
+      "executable_ranges": [
+        [
+          "0x7b8d182580",
+          "0x7b8d182640"
+        ]
+      ],
+      "kind": "native_loader",
+      "library_generation": 585,
+      "loader_seq": 794,
+      "module": "/data/app/~~qbrBaak1XPA3lndtwMqQTQ==/com.example.reconbridge.fixture-KdeEX81keesUy9fEjrqeGA==/lib/arm64/librb_dep.so",
+      "module_base": "0x7b8d181000",
+      "observation_order": 703,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "process_instance": "12761-885-374864348",
+      "seq": 2242025,
+      "source": "shadowhook_fini_pre",
+      "stream_id": "89154941839-1917340955",
+      "ts": 1798640508692,
+      "type": "native_library_unloading"
+    },
+    {
+      "executable_ranges": [
+        [
+          "0x7b8d182580",
+          "0x7b8d182640"
+        ]
+      ],
+      "kind": "native_loader",
+      "library_generation": 585,
+      "loader_seq": 795,
+      "module": "/data/app/~~qbrBaak1XPA3lndtwMqQTQ==/com.example.reconbridge.fixture-KdeEX81keesUy9fEjrqeGA==/lib/arm64/librb_dep.so",
+      "module_base": "0x7b8d181000",
+      "observation_order": 703,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "process_instance": "12761-885-374864348",
+      "seq": 2242026,
+      "source": "loader_snapshot",
+      "stream_id": "89154941839-1917340955",
+      "ts": 1798640508831,
+      "type": "native_library_unloaded"
+    },
+    {
+      "executable_ranges": [
+        [
+          "0x7b8d14c6f8",
+          "0x7b8d14c810"
+        ]
+      ],
+      "kind": "native_loader",
+      "library_generation": 584,
+      "loader_seq": 796,
+      "module": "/data/app/~~qbrBaak1XPA3lndtwMqQTQ==/com.example.reconbridge.fixture-KdeEX81keesUy9fEjrqeGA==/lib/arm64/librb_outer.so",
+      "module_base": "0x7b8d14b000",
+      "observation_order": 702,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "process_instance": "12761-885-374864348",
+      "seq": 2242027,
+      "source": "loader_snapshot",
+      "stream_id": "89154941839-1917340955",
+      "ts": 1798640508831,
+      "type": "native_library_unloaded"
+    }
+  ]
+}

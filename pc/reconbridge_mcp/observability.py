@@ -80,14 +80,10 @@ def diagnose_target(package: str) -> dict:
         versions.update(daemon=health.get("version"), module=health.get("module_version"),
                         protocol=health.get("protocol_version"), service_instance_id=health.get("service_instance_id"),
                         resources=health.get("resources"))
-        resource_version = (health.get("capabilities") or {}).get("resource_status")
-        versions["resource_status"] = ("unsupported" if resource_version is None else
-            "ready" if type(resource_version) is int and resource_version == 1
-            and versions["protocol"] == 1 and versions["service_instance_id"] else "version_mismatch")
-        for key, minimum in {"event_integrity": 1, "jni_mappings": 3}.items():
-            actual = (health.get("capabilities") or {}).get(key)
-            versions["capabilities"][key] = ("unsupported" if actual is None else
-                "ready" if type(actual) is int and actual >= minimum else "version_mismatch")
+        from .contracts import negotiate
+        states = negotiate(health, {"event_integrity": 1, "jni_mappings": 3, "resource_status": 1})
+        versions["resource_status"] = states.pop("resource_status")
+        versions["capabilities"] = states
         if versions["resource_status"] != "ready" or any(v != "ready" for v in versions["capabilities"].values()):
             versions["hint"] = "Check daemon and client versions, restart the service and recheck."
         add("daemon", "ok" if health.get("status") == "ok" else "error", health)

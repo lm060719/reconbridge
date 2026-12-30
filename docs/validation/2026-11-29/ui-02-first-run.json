@@ -1,0 +1,59 @@
+{
+  "session_id": "0906d7347920",
+  "artifact_id": "3ebd7f9fa6552c48",
+  "ok": false,
+  "receipts": [
+    {
+      "index": 0,
+      "action": "tap",
+      "input_sent": true,
+      "input_attempted": true,
+      "before_sha256": "c75bc5baf119680aa917e65c30c68378c9be4f90231b44c0d3389ca1dfd2cac6",
+      "ok": true,
+      "after_sha256": "9a3629a9ef4663b132c950845eb56a66c45587981b559c6642765c4cb4f2759a",
+      "business_result_verified": false
+    },
+    {
+      "index": 1,
+      "action": "assert",
+      "input_sent": false,
+      "input_attempted": false,
+      "before_sha256": "9a3629a9ef4663b132c950845eb56a66c45587981b559c6642765c4cb4f2759a",
+      "ok": true,
+      "after_sha256": "9a3629a9ef4663b132c950845eb56a66c45587981b559c6642765c4cb4f2759a",
+      "business_result_verified": false
+    },
+    {
+      "index": 2,
+      "action": "text",
+      "input_sent": true,
+      "input_attempted": true,
+      "before_sha256": "9a3629a9ef4663b132c950845eb56a66c45587981b559c6642765c4cb4f2759a",
+      "ok": true,
+      "after_sha256": "c3147fe4948ee0bb5693342f83001ab1272b56c8c28224b398799a1d2a77f3d3",
+      "business_result_verified": false
+    },
+    {
+      "index": 3,
+      "action": "key",
+      "input_sent": true,
+      "input_attempted": true,
+      "before_sha256": "a2dad65d4c9b6d666c11c79cba4b79aec6ac8158b00ff1d6c18c5dafab982da2",
+      "ok": true,
+      "after_sha256": "a2dad65d4c9b6d666c11c79cba4b79aec6ac8158b00ff1d6c18c5dafab982da2",
+      "business_result_verified": false
+    },
+    {
+      "index": 4,
+      "action": "key",
+      "input_sent": true,
+      "input_attempted": true,
+      "before_sha256": "a2dad65d4c9b6d666c11c79cba4b79aec6ac8158b00ff1d6c18c5dafab982da2",
+      "ok": false,
+      "failure_stage": "after_snapshot",
+      "error": "target package is absent from the visible hierarchy",
+      "effect_unknown": true
+    }
+  ],
+  "fixture_build": "first single-activity form"
+}

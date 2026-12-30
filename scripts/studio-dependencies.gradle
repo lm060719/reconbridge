@@ -59,6 +59,24 @@ allprojects { sourceProject ->
                     }
                 }
             }
+            if (sourceProject.findProperty("studioArtifactHashes") == "true") {
+                def artifacts = configuration.incoming.artifactView { lenient = true }.artifacts
+                artifacts.artifacts.each { artifact ->
+                    def id = artifact.id.componentIdentifier
+                    if (!(id instanceof ModuleComponentIdentifier)) return
+                    def ref = id.group + ":" + id.module + ":" + id.version
+                    if (!nodes.containsKey(ref) || !artifact.file.isFile()) return
+                    def digest = java.security.MessageDigest.getInstance("SHA-256")
+                    artifact.file.withInputStream { input ->
+                        byte[] buffer = new byte[65536]
+                        int n
+                        while ((n = input.read(buffer)) != -1) digest.update(buffer, 0, n)
+                    }
+                    def hashes = nodes[ref].artifact_sha256 ?: []
+                    hashes.add(digest.digest().encodeHex().toString())
+                    nodes[ref].artifact_sha256 = hashes.unique().sort()
+                }
+            }
             def graph = [schema_version:1, configuration:name, module:sourceProject.path,
                          nodes:nodes, edges:edges.unique().sort { JsonOutput.toJson(it) },
                          issues:issues.unique().sort { JsonOutput.toJson(it) }]

@@ -1,0 +1,74 @@
+{
+  "timestamp": "2026-12-30T22:20:13+08:00",
+  "pid": 12761,
+  "c99": {
+    "pid": 12761,
+    "ok": true,
+    "result": 99
+  },
+  "c123": {
+    "pid": 12761,
+    "ok": true,
+    "result": 123
+  },
+  "events": [
+    {
+      "action": "replace_ret",
+      "args": [
+        {
+          "index": 0,
+          "type": "int",
+          "value": 3
+        },
+        {
+          "index": 1,
+          "type": "int",
+          "value": 7
+        }
+      ],
+      "hook_id": "accept_add",
+      "lib": "librb_fixture.so",
+      "native_config_revision": 1,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "ret": {
+        "type": "int",
+        "value": 10
+      },
+      "seq": 2241688,
+      "stream_id": "89154941839-1917340955",
+      "symbol": "rb_add",
+      "tid": 12907,
+      "ts": 1798640412614
+    },
+    {
+      "action": "replace_ret",
+      "args": [
+        {
+          "index": 0,
+          "type": "int",
+          "value": 3
+        },
+        {
+          "index": 1,
+          "type": "int",
+          "value": 7
+        }
+      ],
+      "hook_id": "accept_add",
+      "lib": "librb_fixture.so",
+      "native_config_revision": 2,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "ret": {
+        "type": "int",
+        "value": 10
+      },
+      "seq": 2241689,
+      "stream_id": "89154941839-1917340955",
+      "symbol": "rb_add",
+      "tid": 12923,
+      "ts": 1798640413212
+    }
+  ]
+}

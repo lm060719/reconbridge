@@ -5,6 +5,7 @@ import math
 from statistics import median
 
 from . import dependencies, scenario_review
+from .contracts import FEATURES, normalize_receipt
 
 SCHEMA = 2
 STATES = {"CONFIRMED", "PARTIAL", "INFERRED", "CONFLICTED", "UNKNOWN", "INVALIDATED"}
@@ -13,6 +14,7 @@ METRICS = {
     "cold_start_ms": "ms", "warm_start_ms": "ms", "hot_start_ms": "ms",
     "main_wait_ms": "ms", "dropped_frames": "frames", "anr": "count",
     "java_mb": "MiB", "native_mb": "MiB", "peak_memory_mb": "MiB",
+    "kernel_io_wait_max_ms": "ms", "unclassified_sleep_max_ms": "ms",
     "dropped_display_frames": "frames", "main_lock_wait_max_ms": "ms", "main_io_wait_max_ms": "ms",
     "dropped_surface_frames": "frames", "main_wakeup_median_ms": "ms", "main_wakeup_max_ms": "ms",
     "rendered_frames": "frames", "janky_frames": "frames", "jank_pct": "%",
@@ -23,7 +25,9 @@ METRICS = {
 
 
 def migrate(report):
-    if report.get("schema_version", 1) not in (1, SCHEMA):
+    if not isinstance(report, dict) or not isinstance(report.get("session", {}), dict):
+        raise ValueError("report and session must be objects")
+    if type(report.get("schema_version", 1)) is not int or report.get("schema_version", 1) not in (1, SCHEMA):
         raise ValueError("unsupported report version")
     doc = deepcopy(report if "session" in report else {"session": report})
     doc["schema_version"] = SCHEMA
@@ -53,12 +57,27 @@ def migrate(report):
         doc["recorded_duration_ms"] = resources.get("duration_ms")
     for key in ("artifacts", "events", "omissions", "gaps", "conclusions"):
         doc.setdefault(key, [])
+    for field in ("artifacts", "events", "runs", "conclusions", "windows"):
+        rows = doc.get(field, [])
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            raise ValueError("expected object list: " + field)
+    for field in ("gaps", "omissions"):
+        if not isinstance(doc[field], list):
+            raise ValueError("expected list: " + field)
+    if doc.get("apk") is None:
+        doc.pop("apk", None)
+    elif not isinstance(doc["apk"], dict):
+        raise ValueError("invalid APK metadata")
     for item in doc["conclusions"]:
-        if item["status"] not in STATES:
+        if item.get("status") not in STATES:
             raise ValueError("unknown conclusion status")
-        if item["status"] != "UNKNOWN" and not item.get("evidence_ids"):
+        ids = item.get("evidence_ids", [])
+        if not isinstance(ids, list) or not all(isinstance(x, (str, int)) and not isinstance(x, bool)
+                                                and str(x).strip() for x in ids):
+            raise ValueError("invalid evidence references")
+        if item["status"] != "UNKNOWN" and not ids:
             raise ValueError("missing evidence references")
-        if item["status"] == "CONFLICTED" and len(set(item["evidence_ids"])) < 2:
+        if item["status"] == "CONFLICTED" and len(set(map(str, ids))) < 2:
             raise ValueError("conflict requires both references")
         if item["status"] == "CONFIRMED" and not item.get("verified_conditions"):
             raise ValueError("missing verification")
@@ -289,12 +308,16 @@ def review(report):
     runs = measured_rounds(d)
     gaps = d["gaps"] + d["omissions"]
     derived_gaps = []
+    receipts = []
     for row in d["events"] + d["artifacts"]:
         if row.get("attachments_complete") is False:
             derived_gaps.extend(row.get("skipped_attachments") or [{"reason": "attachment unavailable"}])
         for receipt in row.get("receipts", []) or []:
             if not isinstance(receipt, dict):
                 continue
+            if type(receipt.get("ok")) is bool:
+                receipts.append({"ref": row.get("artifact_id") or row.get("event_id"),
+                                 "receipt": normalize_receipt(receipt)})
             if receipt.get("event_capture_error") or ("event_integrity" in receipt and
                     (receipt["event_integrity"] if isinstance(receipt["event_integrity"], dict) else {}).get("complete") is not True):
                 derived_gaps.append(receipt)
@@ -327,6 +350,7 @@ def review(report):
     tracks = timeline(d)
     return {"schema_version": SCHEMA, "session": d["session"], "tracks": tracks,
             "aligned_timelines": aligned_timelines(tracks),
+            "receipts": receipts,
             "sampled_peak_rss": max(rss, key=lambda point: point["rss_mib"], default=None),
             "packaged_evidence": dependencies.packaged_evidence(d.get("dependency_graph"), d.get("apk")),
             "dependency_graph": d.get("dependency_graph"),
@@ -339,27 +363,32 @@ def review(report):
             "failed_rounds": [i for i, r in enumerate(runs) if r.get("ok") is False or r.get("interrupted")]}
 
 
-def plugin_compatibility(manifest, available):
+def plugin_compatibility(manifest, available=None):
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("name"), str) or not manifest["name"].strip():
+        raise ValueError("invalid plugin manifest")
+    for key in ("requires", "capabilities"):
+        fields = manifest.get(key, [] if key == "capabilities" else None)
+        if not isinstance(fields, list) or not all(isinstance(k, str) and k for k in fields):
+            raise ValueError("invalid plugin manifest")
+    if any(type(manifest.get(k)) is not int for k in ("min_schema", "max_schema")):
+        raise ValueError("invalid plugin manifest")
     if not manifest["min_schema"] <= SCHEMA <= manifest["max_schema"]:
         return "version_mismatch"
-    return "unsupported" if set(manifest["requires"]) - set(available) else "ready"
-
+    if available is None:
+        available = ReviewPlugins.available
+    if set(manifest["requires"]) - set(available) or set(manifest.get("capabilities", [])) - FEATURES:
+        return "unsupported"
+    return "ready"
 
 
 class ReviewPlugins:
     """Explicit local registration only. Reports cannot load Python code."""
-    available = frozenset({"dependency_graph", "tracks", "aligned_timelines", "performance", "gaps", "resources", "runs", "integrity"})
+    available = frozenset({"receipts", "conclusions", "packaged_evidence", "dependency_graph", "tracks", "aligned_timelines", "performance", "gaps", "resources", "runs", "integrity"})
 
     def __init__(self):
         self.readers = {}
 
     def register(self, manifest, reader):
-        if (not isinstance(manifest, dict) or not isinstance(manifest.get("name"), str)
-                or not manifest["name"].strip()
-                or any(type(manifest.get(k)) is not int for k in ("min_schema", "max_schema"))
-                or not isinstance(manifest.get("requires"), list)
-                or not all(isinstance(k, str) for k in manifest["requires"])):
-            raise ValueError("invalid plugin manifest")
         status = plugin_compatibility(manifest, self.available)
         if status != "ready" or not callable(reader) or manifest["name"] in self.readers:
             raise ValueError("incompatible or duplicate reader")

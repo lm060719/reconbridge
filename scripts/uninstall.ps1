@@ -29,6 +29,7 @@ Write-Host "== ReconBridge MCP uninstall ==" -ForegroundColor Cyan
 Write-Host "[1/2] unregistering (target=$target) ..." -ForegroundColor Yellow
 if (Test-Path $exe) {
     & $exe --unregister --target $target
+    if ($LASTEXITCODE -ne 0) { throw "unregister failed (exit $LASTEXITCODE); installation retained" }
 } else {
     # exe already gone - PS fallback: clean the config file(s) directly
     if ($target -eq "both" -or $target -eq "claude") {

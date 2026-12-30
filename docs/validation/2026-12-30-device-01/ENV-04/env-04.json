@@ -1,0 +1,75 @@
+{
+  "timestamp": "2026-12-30T21:36:50+08:00",
+  "pc_tool_counts": {
+    "lite": 20,
+    "standard": 34,
+    "full": 116
+  },
+  "pc_device_status": {
+    "transport": "adb",
+    "base_url": "http://127.0.0.1:9752",
+    "health": {
+      "capabilities": {
+        "event_integrity": 1,
+        "jni_exports": 1,
+        "jni_mappings": 3,
+        "jni_observer": 2,
+        "resource_status": 1
+      },
+      "module_version": "M5.8",
+      "name": "ReconBridge",
+      "pid": 13184,
+      "protocol_version": 1,
+      "resources": {
+        "cpu_us": 94853,
+        "rss_bytes": 6348800,
+        "threads": 31
+      },
+      "service_instance_id": "13184-65377332369",
+      "status": "ok",
+      "uptime_sec": 190,
+      "version": "M1.0"
+    }
+  },
+  "pc_jni_bindings_uidemo": {
+    "address_check_scope": "query-time proc maps; mappings/reloads do not prove current JNI binding",
+    "available": 0,
+    "bindings": [],
+    "cache": {
+      "capacity": 4096,
+      "count": 0,
+      "cursor_only": false,
+      "cursor_reset": false,
+      "earliest_seq": 1,
+      "integrity_scope": "daemon_ingress",
+      "latest_seq": 0,
+      "limit_truncated": false,
+      "lost_before_cursor": 0,
+      "overwritten_total": 0,
+      "retained": 0,
+      "stream_id": "65371998203-3975609317",
+      "subscriber_dropped_total": 0,
+      "subscribers": [],
+      "truncated": false,
+      "upstream_loss": "unknown"
+    },
+    "count": 0,
+    "coverage": "observed registration lifecycle; excludes earlier registrations and static resolution; concurrent VM operations and upstream loss may leave state uncertain",
+    "current_bindings_verified": false,
+    "mapping_cache": {
+      "capacity": 4096,
+      "evicted_total": 0,
+      "latest_seq": 0,
+      "retained": 0
+    },
+    "mapping_version": 3,
+    "package": "com.reconbridge.uidemo",
+    "result_truncated": false,
+    "runtime_status": {
+      "count": 0,
+      "package": "com.reconbridge.uidemo",
+      "processes": []
+    }
+  },
+  "mobile_mcp_e2e": "PASSED (49 tools, device_status ok, remote_shell ok, recent_events ok, toolchain_status ok, artifact download + Range 206 + 401 unauthorized)"
+}

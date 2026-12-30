@@ -9,13 +9,17 @@
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
+import shlex
+import subprocess
 import sys
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-from .client import client, ReconError, _fold_stack
+from .client import client, ReconClient, ReconError, _fold_stack
+from .settings import settings
 
 _HTML_CACHE: bytes | None = None
 
@@ -39,6 +43,58 @@ def _load_html() -> bytes:
             pass
     _HTML_CACHE = data
     return data
+
+
+def _is_loopback(host: str) -> bool:
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return host.lower() == "localhost"
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+        address = address.ipv4_mapped
+    return address.is_loopback
+
+
+def wifi_diagnostic(serial: str) -> dict:
+    # Use a separate ADB client so inspecting a phone never switches the active transport.
+    probe = ReconClient()
+    probe._serial = serial or settings.serial
+    online = [d["serial"] for d in probe.list_devices() if d["state"] == "device"]
+    if not probe._serial and len(online) > 1:
+        raise ReconError("多台 ADB 设备在线，请先在 ADB 面板选定手机，再切回 Wi-Fi。")
+    if not probe._serial and len(online) == 1:
+        probe._serial = online[0]
+    if probe._serial not in online:
+        raise ReconError("没有可检查的在线 ADB 设备。可在手机 WebUI 核对监听地址和端口。")
+    try:
+        command = shlex.join(["grep", "-e", "^bind=", "-e", "^port=", "-e", "^enabled=", settings.device_conf])
+        output = probe._su(shlex.quote(command), timeout=5)
+        config = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
+        port = int(config["port"])
+        bind = config["bind"]
+        if not 1 <= port <= 65535 or not bind or config["enabled"] not in ("0", "1"):
+            raise ValueError
+    except (ReconError, OSError, subprocess.TimeoutExpired, KeyError, ValueError):
+        raise ReconError("无法读取手机监听配置，请在手机 WebUI 核对网络设置。") from None
+
+    # A saved bind value can differ from the running listener during a restart.
+    listeners = None
+    try:
+        sockets = probe._su(shlex.quote("ss -ltn"), timeout=5)
+        if "Local Address" in sockets:
+            listeners = []
+            for line in sockets.splitlines():
+                fields = line.split()
+                if "LISTEN" in fields and len(fields) >= 5:
+                    host, _, number = fields[-2].rpartition(":")
+                    if number == str(port):
+                        listeners.append(host.strip("[]"))
+    except (ReconError, OSError, subprocess.TimeoutExpired):
+        pass
+    addresses = listeners or [bind]
+    return {"ok": True, "serial": probe._serial, "bind": bind, "port": port,
+            "enabled": config["enabled"] == "1", "listeners": listeners,
+            "loopback_only": all(_is_loopback(host) for host in addresses)}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -81,6 +137,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(self._status())
             elif path == "/api/devices":
                 self._json({"ok": True, "devices": client.list_devices()})
+            elif path == "/api/wifi-diagnostic":
+                self._json(wifi_diagnostic((qs.get("serial") or [""])[0]))
             elif path == "/api/hooks":
                 self._json({"ok": True, "data": client.get_json("/hooks")})
             elif path == "/api/dumps":

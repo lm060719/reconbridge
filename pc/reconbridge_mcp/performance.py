@@ -74,7 +74,7 @@ def _query(serial, args, deadline, cancel):
     return result.stdout.decode("utf-8", "replace")
 
 
-def _device(root, serial, package, activity, rounds, window, timeout, case_id, cancel):
+def _device(root, serial, package, activity, rounds, window, timeout, case_id, cancel, revoked=None):
     directory = root / hashlib.sha256(serial.encode()).hexdigest()[:24]
     directory.mkdir()
     path = directory / "report.json"
@@ -128,7 +128,7 @@ def _device(root, serial, package, activity, rounds, window, timeout, case_id, c
         session["version"] = found[0]
         save()
         for index in range(rounds):
-            if cancel.is_set():
+            if cancel.is_set() or (revoked and revoked()):
                 raise InterruptedError("cancelled")
             run = {"ok": False, "refs": {}, "round": index}
             report["runs"].append(run)
@@ -139,6 +139,9 @@ def _device(root, serial, package, activity, rounds, window, timeout, case_id, c
                 # Persist uncertainty before dispatch. Neither error nor restart triggers a retry.
                 run.update(input_attempted=True, effect_unknown=True)
                 save()
+                if revoked and revoked():
+                    run.update(input_attempted=False, effect_unknown=False)
+                    raise InterruptedError("cancelled")
                 receipt = parse_launch(query("am", "start", "-W", "-n", package + "/" + activity), package)
                 run.update(receipt, effect_unknown=False)
                 run["refs"][receipt["launch_state"] + "_start_ms"] = event("launch", receipt)
@@ -186,7 +189,9 @@ def _device(root, serial, package, activity, rounds, window, timeout, case_id, c
     report["complete"] = not report["gaps"] and len(report["runs"]) == rounds
     save()
     return {"device_id": serial, "report": str(path), "complete": report["complete"],
-            "gaps": report["gaps"]}
+            "gaps": report["gaps"],
+            "input_attempted": any(r.get("input_attempted") for r in report["runs"]),
+            "effect_unknown": any(r.get("effect_unknown") for r in report["runs"])}
 
 
 def validate_devices(devices):
@@ -203,7 +208,7 @@ def validate_targets(devices, package):
 
 
 def sample(devices, package, out, *, activity=None, rounds=1, window=2.0, timeout=60,
-           case_id="performance", cancel=None):
+           case_id="performance", cancel=None, workspace=None):
     validate_targets(devices, package)
     if activity is not None and not re.fullmatch(r"\.?[A-Za-z_][A-Za-z0-9_.]*", activity):
         raise ValueError("invalid activity")
@@ -212,9 +217,14 @@ def sample(devices, package, out, *, activity=None, rounds=1, window=2.0, timeou
     root = Path(out) / uuid.uuid4().hex
     root.mkdir(parents=True)
     cancel = cancel or threading.Event()
+    def one(serial):
+        def collect(revoked=None):
+            return _device(root, serial, package, activity, rounds, window, timeout, case_id, cancel, revoked)
+        if workspace is not None:
+            return workspace._collect(package, serial, package, "performance", timeout, collect, bool(activity))
+        return collect()
     with ThreadPoolExecutor(max_workers=len(devices)) as pool:
-        jobs = [pool.submit(_device, root, serial, package, activity, rounds, window, timeout,
-                            case_id, cancel) for serial in devices]
+        jobs = [pool.submit(one, serial) for serial in devices]
         try:
             return [job.result() for job in jobs]
         except KeyboardInterrupt:
@@ -233,7 +243,10 @@ def main(args):
     parser.add_argument("--timeout", type=float, default=60)
     parser.add_argument("--case-id", default="performance")
     opts = parser.parse_args(args)
+    from .settings import settings
+    from .workspace import Workspace
     results = sample(opts.device, opts.package, opts.out, activity=opts.launch_activity,
+                     workspace=Workspace(settings.workdir / ".studio"),
                      rounds=opts.rounds, window=opts.window, timeout=opts.timeout, case_id=opts.case_id)
     print(json.dumps(results, indent=2))
     return 0 if all(r["complete"] for r in results) else 1

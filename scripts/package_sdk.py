@@ -24,6 +24,9 @@ requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 
+[project.scripts]
+reconbridge-review = "reconbridge_sdk.sdk:cli"
+
 [project.optional-dependencies]
 trace = ["perfetto==0.60.0", "protobuf>=6.31.1,<8", "backports.zstd>=1,<2; python_version < '3.14'"]
 
@@ -55,6 +58,12 @@ plugins = sdk.ReviewPlugins()
 plugins.register({"name":"count", "min_schema":1, "max_schema":2, "requires":["resources"]},
                  lambda data: data["resources"]["events"])
 assert plugins.run(a)["count"] == 4
+assert sdk.execute({"api_version": 1, "operation": "analyze", "params": {"report": a}})["result"] == sdk.analyze(a)
+assert sdk.execute({"api_version": 1, "operation": "load"})["error_code"] == "UNSUPPORTED_OPERATION"
+import tempfile
+with tempfile.TemporaryDirectory() as d:
+    ws = sdk.Workspace(d)
+    assert ws.overview("test","dev") == {"tasks": [], "resources": []}
 assert "mcp" not in sys.modules and "perfetto" not in sys.modules
 print(json.dumps(sdk.capabilities()))
 """
@@ -67,7 +76,7 @@ def build(output):
         root = Path(scratch)
         package = root / "reconbridge_sdk"
         package.mkdir()
-        for name in ("sdk", "studio", "review", "imports", "trace_metrics", "dependencies", "scenario_review"):
+        for name in ("sdk", "contracts", "workspace", "journal", "monitor", "studio", "review", "imports", "trace_metrics", "dependencies", "scenario_review"):
             source = (SOURCE / f"{name}.py").read_text(encoding="utf-8-sig")
             (package / f"{name}.py").write_bytes(source.encode("utf-8"))
         (package / "__init__.py").write_bytes(b"from .sdk import *\n")

@@ -1,0 +1,49 @@
+{
+  "platform": "Linux-7.1.0-rc3-sm7150-aarch64-with-musl1",
+  "python": "3.14.8",
+  "sdk": "<temporary SDK>/cmdline-tools/13.0/bin/apkanalyzer",
+  "reference_sdk": "<temporary SDK>/cmdline-tools/13.0/bin/apkanalyzer",
+  "sdk_version": "13.0",
+  "tracer": {
+    "apk_sha256": "42be670fbf6df6ebc539596f98316e28ece1e474d90a07d682eac9340c38ce98",
+    "normalized_output_sha256": {
+      "summary": "c113df906f7cabe56a62dea7a9bbfc8912468af1f41699a1539da5f0a86285b6",
+      "manifest": "ee3c673c316b0fea4d74665ef67f143f0695054d297eb2602b90d86627ae3d77",
+      "permissions": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "files": "a0bdedf51dd1569d93bd52a64f7e3e83768b1d0a184f0bdb0156fc033b26e229"
+    }
+  },
+  "demo": {
+    "apk_sha256": "1559fe7444c042799a9b3bd31f2b36f6df183927cd5e5069d70304c776446190",
+    "normalized_output_sha256": {
+      "summary": "80dbc65b36c022d5289b6c7e1189d4ea368275052168331e8a2f8c31fb8a569a",
+      "manifest": "ac944c00c382e84fb48b50c0932555dc22c5f57d02f62b00b920160cdbce209a",
+      "permissions": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "files": "ec42b9f32fd6136e8db41dce9e38171aa29e29ec1aa9f82abeffb9bb20bfbdae"
+    }
+  },
+  "full_listing_bytes": 32307,
+  "exact_suffix_bytes": 16384,
+  "damaged_apk_exit": 1,
+  "missing_tool": "apkanalyzer missing",
+  "distribution": "Nura edge, ARM64",
+  "native_aapt": "Nura android-build-tools 16.0-r3, aarch64, v0.2-android-16.0.0_r2; native aapt linked in test SDK build-tools layout",
+  "jre": "OpenJDK 17.0.21.1 (Alpine musl aarch64)",
+  "sdk_archive_sha1": "2e1a11866ce7146dee1456152ff64d6c8158b2c0",
+  "source_install": {
+    "python": "3.14.8",
+    "dependency_imports": [
+      "mcp",
+      "httpx",
+      "androguard"
+    ],
+    "registration": [
+      "both/adb",
+      "both/wifi",
+      "register.main --unregister --target both"
+    ],
+    "profile_isolated": true,
+    "skill_content": "test marker",
+    "user_config_and_work_preserved": true
+  }
+}

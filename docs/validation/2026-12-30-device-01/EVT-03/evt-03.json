@@ -1,0 +1,35 @@
+{
+  "timestamp": "2026-12-30T22:26:07+08:00",
+  "old_stream_id": "1159677320493-1486218862",
+  "new_status_with_old_cursor": {
+    "capacity": 400,
+    "count": 0,
+    "cursor_only": true,
+    "cursor_reset": true,
+    "earliest_seq": 1,
+    "events": [],
+    "integrity_scope": "daemon_ingress",
+    "latest_seq": 0,
+    "limit_truncated": false,
+    "lost_before_cursor": 0,
+    "overwritten_total": 0,
+    "retained": 0,
+    "stream_id": "1239259234630-1754473785",
+    "subscriber_dropped_total": 0,
+    "subscribers": [],
+    "truncated": true,
+    "upstream_loss": "unknown",
+    "integrity": {
+      "supported": true,
+      "complete": false,
+      "cursor_reset": true,
+      "truncated": true,
+      "lost_before_cursor": 0,
+      "limit_truncated": false,
+      "scope": "daemon_ingress",
+      "upstream_loss": "unknown"
+    }
+  },
+  "pid_before": "23421",
+  "pid_after": "23421"
+}

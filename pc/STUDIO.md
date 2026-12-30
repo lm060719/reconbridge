@@ -169,13 +169,13 @@ python $studio old.json --trace old.trace --pid 1234 --compare new.json --compar
 
 协议依据见 [Android FrameTimeline](https://android.googlesource.com/platform/external/perfetto/%2B/master/protos/perfetto/trace/android/frame_timeline_event.proto)、[TracePacket](https://android.googlesource.com/platform/external/perfetto/+/master/protos/perfetto/trace/trace_packet.proto) 和 [FtraceEventBundle](https://github.com/google/perfetto/blob/main/protos/perfetto/trace/ftrace/ftrace_event_bundle.proto)。
 
-## Python 离线 SDK 预览版
+## Python 离线 SDK
 
 使用 Python 3.10 及以上版本，基础功能不依赖 MCP 或 ADB。打包需要 pip 和 setuptools 77 以上版本。脚本只在临时目录离线构建并测试安装，不发布到外部仓库。
 
 ```powershell
 python scripts/package_sdk.py
-python -m pip install --no-index dist/review-sdk/reconbridge_sdk-0.5.0-py3-none-any.whl
+python -m pip install --no-index dist/review-sdk/reconbridge_sdk-1.1.0-py3-none-any.whl
 ```
 
 ```python
@@ -189,7 +189,7 @@ with open("sdk-diff.html", "x", encoding="utf-8") as page:
     page.write(sdk.render_comparison(before, after))
 ```
 
-sdk.with_trace(report, path, pid) 返回包含轨迹的新副本。原始轨迹解析需要可选的 trace 依赖，版本见 pc/requirements-studio.txt。sdk.analyze、sdk.migrate、sdk.dashboard、sdk.render 与 Studio 共用实现。sdk.ReviewPlugins 支持声明输入字段的本地回调。安装后也可以用 python -m reconbridge_sdk 运行相同的离线命令行。版本号 0.5.0 仅指这套 Python 预览接口。
+sdk.with_trace(report, path, pid) 返回包含轨迹的新副本。原始轨迹解析需要可选的 trace 依赖，版本见 pc/requirements-studio.txt。sdk.analyze、sdk.migrate、sdk.dashboard、sdk.render 与 Studio 共用实现。sdk.ReviewPlugins 支持声明输入字段的本地回调。安装后也可以用 python -m reconbridge_sdk 运行相同的离线命令行。版本号 1.1.0 仅指 Python 离线接口，与设备端和项目版本独立。
 
 ## 比较两个版本的 Gradle 依赖
 
@@ -256,7 +256,7 @@ python dist/studio-offline/reconbridge-studio.pyz "$s/complete.json" --include "
 ```
 
 - 输入关键词筛选展开前的事件详情，勾选“仅失败或未解析”可缩小范围。从索引跳转到被隐藏的回执时自动清除筛选。筛选只作用于各会话页面渲染的前 2000 条记录。
-- Chrome 或 Edge 支持本地文件访问时，可选择由 monitor 输出的 JSONL。每两秒读取最后 256 KiB，显示最新一条服务资源记录。点击停止可结束刷新。仅该区域更新，原报告和历史统计保持不变。请使用 UTF-8 或 Windows PowerShell 默认的 UTF-16LE。
+- Chrome 或 Edge 支持本地文件访问时，可选择由 monitor 输出的 JSONL。每两秒读取最后 256 KiB，显示最新一条服务资源记录。点击停止可结束刷新。同时显示任务状态、待核实和清理数量。原报告和历史统计保持不变。请使用 UTF-8 或 Windows PowerShell 默认的 UTF-16LE。
 - 多会话或版本比较时，可在 session.clock_anchors 数组中提供下列格式的锚点。每个设备、轨迹只接受一个锚点。以 unix_ns 加事件 boot_ns 与锚点 boot_ns 的差值进行估算。仅纳入 radius_ns 范围内的同设备同轨迹 Perfetto 事件。uncertainty_ns 应由采集者提供，覆盖整个有效区间的时钟偏差和漂移。缺少同步证据时保持分轨。校准不放宽性能比较的同设备要求。
 
 ```json
@@ -290,3 +290,50 @@ python -m reconbridge_mcp --jobs fleet --project demo --device deviceA --device 
 
 - dropped_display_frames 通过 [Perfetto 帧协议](https://android.googlesource.com/platform/external/perfetto/%2B/HEAD/protos/perfetto/trace/perfetto_trace.proto) 的 display_frame_token 关联显示帧，同一显示帧只计算一次。仅覆盖目标应用相关显示帧。缺失或重复映射、状态未知、丢包时不推算。合成样例中 1 个应用表面丢帧与 1 个显示帧丢弃分别统计，不相加。
 - main_lock_wait_max_ms 与 main_io_wait_max_ms 取主线程 TrackEvent 显式标注的 lock_wait、io_wait 区间最大值，单位毫秒。按原始包顺序配对同一轨道上的嵌套 BEGIN 和 END。时钟不一致、区间未结束或数据缺失时保留缺口。不从调度延迟推断原因。样例中两个峰值分别为 7 ms 和 4 ms。
+
+## 离线 SDK 统一接口
+
+Python 包版本为 1.1.0，JSON 请求使用 api_version 1。报告使用独立的 schema_version，读取旧会话、v1 与 v2 报告，写出 v2。兼容范围为离线分析接口，设备协议版本按健康信息单独协商。既有 Python 函数、CLI 位置参数和 MCP 工具保留。安装 wheel 后也可运行 reconbridge-review。
+
+以下请求可直接保存为 UTF-8 JSON。也可使用 dist/studio-offline/sdk-request.json 查询能力清单。
+
+```json
+{
+  "api_version": 1,
+  "operation": "analyze",
+  "params": {
+    "report": {
+      "schema_version": 1,
+      "session": {"package":"org.example.demo","session_id":"example"},
+      "artifacts": [{"artifact_id":"step-1","receipts":[
+        {"ok":false,"input_attempted":true,"failure_stage":"input","error":"timeout"}
+      ]}]
+    }
+  }
+}
+```
+
+- Python 使用 sdk.execute(request)，MCP 使用 sdk_request 并传入 request 对象。Lite、Standard 和 Full 均提供这一入口。
+- 在仓库根目录运行 `python dist/studio-offline/reconbridge-studio.pyz --request request.json --out response.json`。也可以在 pc 目录用 `python -m reconbridge_mcp --review --request request.json --out response.json`。安装独立 wheel 后使用 `python -m reconbridge_sdk --request request.json --out response.json`。请求文件上限 64 MiB，输出路径必须尚不存在。
+- 成功返回 api_version、ok 和 result。失败返回 stage、error_code、message、input_attempted、effect_unknown 和 retryable 等字段。请求模式的 CLI 写出失败响应后退出码为 2。命令行参数错误及输出文件创建失败由本地程序单独报告。
+- capabilities 的 parameters 列出各操作必填及可选字段。操作包括 migrate、analyze、compare、matrix、render、render_comparison、dashboard、negotiate、normalize_receipt、plugin_compatibility 及 capabilities。JSON 入口只接受内联数据。load、with_apk、with_trace、with_dependencies、with_event_log 和插件执行仅在本地 Python 中可用。with_apk 需要调用方指定可信 aapt2。
+- negotiate 接收 health、required 和可选的 not_loaded 名称列表。required 为能力名到最低版本的映射。输出区分 not_loaded、unsupported、version_mismatch 和 ready。未连接设备时不可将模拟输入视为实测。
+- 插件清单中 requires 声明可读字段，capabilities 可选，声明所需的离线 SDK 功能。min_schema 和 max_schema 对应迁移后的报告版本。插件回调仍只接受已声明字段的副本。插件代码必须由可信调用方在本地注册。
+- 任务日志和离线报告共用 normalize_receipt。保留原始错误和失败阶段。已尝试输入且失败、又无可靠的未生效证据时标为效果未知，禁止自动重试。报告的 receipts 列出标准回执，原始记录保留在 tracks 中。人工核实不能由错误码替代。
+
+运行 scripts/package_studio.py 和 scripts/package_sdk.py 后，使用同一 PC Python 环境运行 `python scripts/check_sdk_contract.py` 验证清单、隔离安装、成功及失败响应。该检查使用本地样例，不连接手机。
+
+## SDK 1.1 工作区与批量调度
+
+Python 端通过 `sdk.Workspace(root)` 打开本地 SQLite 工作区。与 PC 端共享任务时传入相同的 .studio 目录。离线 JSON 接口不接受调用方指定的工作目录、回调或设备命令。
+
+- overview(project, device) 汇总任务和资源历史。checkpoint 复用任务日志。watch 使用调用方提供的 get(path) 和 emit(row) 适配器读取服务状态并输出监测记录，服务实例变化时停止。接入时要为网络读取设置超时。Studio 每次刷新展示最多 64 条活动或待处理任务。
+- batch(project, items) 及 MCP task_batch 支持 pause、resume、cancel、recover 和 expire。每项含 device、package、instance、task_id、revision、action。一次最多 128 项、8 台设备。每台设备按输入顺序处理，不同设备可并行。逐项返回结果，不自动回滚其他已完成项。recover 仅用于确认原执行者已退出的情形。
+- Python 的 batch 还可传入 readers 字典。read 操作仅允许 effect 为 false 且显式登记 reader 的任务步骤。读取函数接收 project、device、package、instance、deadline，须核对目标并遵守截止时间，返回不超过 512 个字符的证据引用。超时结果不推进进度。回调在本机运行，不受沙箱保护，不可用于不可信代码。网络端不能注册回调。
+- --sample-memory 和 --sample-performance 使用包名作为默认项目，占用同一设备时拒绝新请求。独立采样的 observation- 前缀标识一次采样，不作为应用进程身份证明。启动确认未知会保留核实状态。若外部操作已开始，取消不能撤回已发送的输入。
+
+### 无应用标注时的证据
+
+提供完整调度数据时，主线程从睡眠切出到被唤醒的间隔与唤醒后的调度延迟分别计算。只有唯一、同时间域的 sched_blocked_reason 标记 io_wait 时才报告 kernel_io_wait_max_ms。没有唯一原因时记录 unclassified_sleep_max_ms，不认为是锁竞争。轨迹丢失时不计算。原始调度记录可从报告回溯。
+
+导出 Gradle 图时可追加 `-PstudioArtifactHashes=true`。首次使用建议配合 --offline 验证本地缓存。脚本计算解析到的外部组件文件 SHA-256。文件在 APK 中原样保留且散列仅属于一个组件时列入 exact_files，多个组件共享散列则列入 ambiguous_files。DEX 合并、重打包及裁剪会改变原始字节，未匹配不证明删除。

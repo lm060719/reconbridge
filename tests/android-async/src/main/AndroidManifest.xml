@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="ReconBridge async test" android:allowBackup="false">
+        <provider android:name=".Worker" android:authorities="com.reconbridge.asyncfixture.worker"
+            android:process=":worker" android:exported="false" />
+    </application>
+    <instrumentation android:name=".ReplayProbe" android:targetPackage="com.reconbridge.asyncfixture" />
+    <instrumentation android:name=".LimitsProbe" android:targetPackage="com.reconbridge.asyncfixture" />
+</manifest>

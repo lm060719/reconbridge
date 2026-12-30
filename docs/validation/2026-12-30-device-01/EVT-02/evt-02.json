@@ -1,0 +1,86 @@
+{
+  "timestamp": "2026-12-30T22:24:44+08:00",
+  "limit_0": {
+    "capacity": 400,
+    "count": 0,
+    "cursor_only": true,
+    "cursor_reset": false,
+    "earliest_seq": 2245505,
+    "events": [],
+    "integrity_scope": "daemon_ingress",
+    "latest_seq": 2245904,
+    "limit_truncated": false,
+    "lost_before_cursor": 0,
+    "overwritten_total": 2245504,
+    "retained": 400,
+    "stream_id": "89154941839-1917340955",
+    "subscriber_dropped_total": 0,
+    "subscribers": [],
+    "truncated": false,
+    "upstream_loss": "unknown"
+  },
+  "limit_1": {
+    "capacity": 400,
+    "count": 1,
+    "cursor_only": false,
+    "cursor_reset": false,
+    "earliest_seq": 2245505,
+    "events": [
+      {
+        "action": "observe",
+        "args": [
+          {
+            "index": 0,
+            "type": "int",
+            "value": 11
+          }
+        ],
+        "hook_id": "evt_add",
+        "lib": "librb_fixture.so",
+        "native_config_revision": 1,
+        "package": "com.example.reconbridge.fixture",
+        "pid": 21506,
+        "ret": {
+          "type": "int",
+          "value": 33
+        },
+        "seq": 2245904,
+        "stream_id": "89154941839-1917340955",
+        "symbol": "rb_add",
+        "tid": 21665,
+        "ts": 1798640683502
+      }
+    ],
+    "integrity_scope": "daemon_ingress",
+    "latest_seq": 2245904,
+    "limit_truncated": true,
+    "lost_before_cursor": 0,
+    "overwritten_total": 2245504,
+    "retained": 400,
+    "stream_id": "89154941839-1917340955",
+    "subscriber_dropped_total": 0,
+    "subscribers": [],
+    "truncated": true,
+    "upstream_loss": "unknown"
+  },
+  "window": {
+    "session_id": "a8518e18d1f4",
+    "package": "com.example.reconbridge.fixture",
+    "path": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\.investigations\\a8518e18d1f4.events\\6df04a5b60c2d3c5.jsonl",
+    "start_seq": 2245904,
+    "stream_id": "89154941839-1917340955",
+    "count": 0,
+    "complete": true,
+    "scope": "daemon_ingress",
+    "upstream_loss": "unknown",
+    "issues": [],
+    "session_bytes": null,
+    "prior_bytes": 0,
+    "duration_ms": 1047,
+    "attachment_bytes": 0,
+    "retention_days": null,
+    "max_events": 5,
+    "end_seq": 2245904,
+    "ok": true
+  }
+}

@@ -1,0 +1,28 @@
+plugins {
+    id 'com.android.application' version '8.5.2'
+    id 'org.jetbrains.kotlin.android' version '1.9.24'
+}
+
+// Exercise the same task tracker as Tracer, inside this test APK's own processes.
+def trackerSources = tasks.register('prepareTrackerSources', Sync) {
+    from '../../m5/tracer/app/src/main/java/com/reconbridge/tracer/AsyncCorrelation.kt'
+    into layout.buildDirectory.dir('generated/fixtureTracker')
+}
+
+android {
+    namespace 'com.reconbridge.asyncfixture'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.reconbridge.asyncfixture'
+        minSdk 28
+        targetSdk 34
+    }
+    sourceSets.main.java.srcDir(layout.buildDirectory.dir('generated/fixtureTracker'))
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+}
+
+tasks.named('preBuild').configure { dependsOn trackerSources }

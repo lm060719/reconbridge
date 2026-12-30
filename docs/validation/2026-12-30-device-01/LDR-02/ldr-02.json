@@ -1,0 +1,73 @@
+{
+  "timestamp": "2026-12-30T22:21:29+08:00",
+  "pid": 12761,
+  "mid_unloaded": [],
+  "loader_events": [
+    {
+      "executable_ranges": [
+        [
+          "0x7b8d18f890",
+          "0x7b8d1900f0"
+        ]
+      ],
+      "kind": "native_loader",
+      "library_generation": 483,
+      "loader_seq": 488,
+      "module": "/data/app/~~qbrBaak1XPA3lndtwMqQTQ==/com.example.reconbridge.fixture-KdeEX81keesUy9fEjrqeGA==/lib/arm64/librb_dyn.so",
+      "module_base": "0x7b8d18e000",
+      "observation_order": 498,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "process_instance": "12761-885-374864348",
+      "seq": 2241710,
+      "source": "shadowhook_init_post",
+      "stream_id": "89154941839-1917340955",
+      "ts": 1798640487471,
+      "type": "native_library_loaded"
+    },
+    {
+      "executable_ranges": [
+        [
+          "0x7b8d18f890",
+          "0x7b8d1900f0"
+        ]
+      ],
+      "kind": "native_loader",
+      "library_generation": 483,
+      "loader_seq": 489,
+      "module": "/data/app/~~qbrBaak1XPA3lndtwMqQTQ==/com.example.reconbridge.fixture-KdeEX81keesUy9fEjrqeGA==/lib/arm64/librb_dyn.so",
+      "module_base": "0x7b8d18e000",
+      "observation_order": 499,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "process_instance": "12761-885-374864348",
+      "seq": 2241713,
+      "source": "shadowhook_fini_pre",
+      "stream_id": "89154941839-1917340955",
+      "ts": 1798640488706,
+      "type": "native_library_unloading"
+    },
+    {
+      "executable_ranges": [
+        [
+          "0x7b8d18f890",
+          "0x7b8d1900f0"
+        ]
+      ],
+      "kind": "native_loader",
+      "library_generation": 483,
+      "loader_seq": 490,
+      "module": "/data/app/~~qbrBaak1XPA3lndtwMqQTQ==/com.example.reconbridge.fixture-KdeEX81keesUy9fEjrqeGA==/lib/arm64/librb_dyn.so",
+      "module_base": "0x7b8d18e000",
+      "observation_order": 499,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 12761,
+      "process_instance": "12761-885-374864348",
+      "seq": 2241714,
+      "source": "loader_snapshot",
+      "stream_id": "89154941839-1917340955",
+      "ts": 1798640488817,
+      "type": "native_library_unloaded"
+    }
+  ]
+}

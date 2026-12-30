@@ -17,7 +17,7 @@ def build(output):
         work = Path(scratch)
         package = work / "src/reconbridge_mcp"
         package.mkdir(parents=True)
-        for name in ("__init__", "review", "journal", "studio", "imports", "trace_metrics", "dependencies", "scenario_review"):
+        for name in ("__init__", "sdk", "contracts", "review", "journal", "monitor", "workspace", "studio", "imports", "trace_metrics", "dependencies", "scenario_review"):
             source = (ROOT / "pc/reconbridge_mcp" / (name + ".py")).read_text(encoding="utf-8-sig")
             (package / (name + ".py")).write_bytes(source.encode("utf-8"))
         (package.parent / "__main__.py").write_text(
@@ -76,7 +76,13 @@ def build(output):
         rows = json.loads(matrix.read_bytes())["rows"]
         if len(rows) != 3 or rows[2]["metrics"]["main_lock_wait_max_ms"]["median"] != 7:
             raise RuntimeError("missing session diagnostics")
-        files = [matrix, live, scenario_page, scenarios, dependency_page, *graphs, candidate, page, dashboard, comparison, visual, scheduling, samples / "scheduling.json", samples / "gap.json", samples / "complete.json"]
+        request = work / "sdk-request.json"
+        response = work / "sdk-response.json"
+        request.write_text(json.dumps({"api_version": 1, "operation": "capabilities"}), encoding="utf-8")
+        run("--request", request, "--out", response)
+        if json.loads(response.read_bytes())["result"]["api_version"] != 1:
+            raise RuntimeError("SDK request contract mismatch")
+        files = [request, response, matrix, live, scenario_page, scenarios, dependency_page, *graphs, candidate, page, dashboard, comparison, visual, scheduling, samples / "scheduling.json", samples / "gap.json", samples / "complete.json"]
         manifest = {"schema_version": 2, "python": sys.version.split()[0], "device_tests": "deferred",
                     "files": {}}
         for file in files:

@@ -1,0 +1,89 @@
+{
+  "timestamp": "2026-12-30T22:21:49+08:00",
+  "exports": {
+    "available": 5,
+    "count": 5,
+    "coverage": "file exports only; no load/binding proof; return types absent; elf_value is relative to ELF load bias, not file offset",
+    "current_bindings_verified": false,
+    "dynamic_symbols_found": true,
+    "exports": [
+      {
+        "binding_status": "export_candidate",
+        "class": "com.example.reconbridge.fixture.JniExports",
+        "current_binding_verified": false,
+        "elf_value": "0x1800",
+        "method": "shortName",
+        "overloaded_name": false,
+        "parameter_descriptor": null,
+        "return_type_known": false,
+        "signature": null,
+        "source": "ELF.dynsym",
+        "symbol": "Java_com_example_reconbridge_fixture_JniExports_shortName",
+        "symbol_kind": "function"
+      },
+      {
+        "binding_status": "export_candidate",
+        "class": "com.example.reconbridge.fixture.JniExports",
+        "current_binding_verified": false,
+        "elf_value": "0x1808",
+        "method": "overloaded",
+        "overloaded_name": true,
+        "parameter_descriptor": "I",
+        "return_type_known": false,
+        "signature": null,
+        "source": "ELF.dynsym",
+        "symbol": "Java_com_example_reconbridge_fixture_JniExports_overloaded__I",
+        "symbol_kind": "function"
+      },
+      {
+        "binding_status": "export_candidate",
+        "class": "com.example.reconbridge.fixture.JniExports",
+        "current_binding_verified": false,
+        "elf_value": "0x1810",
+        "method": "overloaded",
+        "overloaded_name": true,
+        "parameter_descriptor": "Ljava/lang/String;",
+        "return_type_known": false,
+        "signature": null,
+        "source": "ELF.dynsym",
+        "symbol": "Java_com_example_reconbridge_fixture_JniExports_overloaded__Ljava_lang_String_2",
+        "symbol_kind": "function"
+      },
+      {
+        "binding_status": "export_candidate",
+        "class": "com.example.reconbridge.fixture.JniExports",
+        "current_binding_verified": false,
+        "elf_value": "0x1818",
+        "method": "with_underscore",
+        "overloaded_name": false,
+        "parameter_descriptor": null,
+        "return_type_known": false,
+        "signature": null,
+        "source": "ELF.dynsym",
+        "symbol": "Java_com_example_reconbridge_fixture_JniExports_with_1underscore",
+        "symbol_kind": "function"
+      },
+      {
+        "binding_status": "export_candidate",
+        "class": "com.example.reconbridge.fixture.JniExports",
+        "current_binding_verified": false,
+        "elf_value": "0x1820",
+        "method": "arrayArg",
+        "overloaded_name": true,
+        "parameter_descriptor": "[I",
+        "return_type_known": false,
+        "signature": null,
+        "source": "ELF.dynsym",
+        "symbol": "Java_com_example_reconbridge_fixture_JniExports_arrayArg___3I",
+        "symbol_kind": "function"
+      }
+    ],
+    "invalid_jni_names": 0,
+    "machine": 183,
+    "path": "/data/app/~~qbrBaak1XPA3lndtwMqQTQ==/com.example.reconbridge.fixture-KdeEX81keesUy9fEjrqeGA==/lib/arm64/librb_jni_exports.so",
+    "result_truncated": false
+  },
+  "invalid_elf": {
+    "error_raised": "GET /jni/exports -> 400: {\n  \"error\": \"requires ELF64 little-endian v1\",\n  \"path\": \"/system/etc/hosts\"\n}"
+  }
+}

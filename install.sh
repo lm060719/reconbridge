@@ -39,7 +39,7 @@ echo "[2/3] 安装依赖 ..."
 "$VENV_PY" -m pip install --upgrade pip >/dev/null
 "$VENV_PY" -m pip install -r "$PC/requirements.txt"
 
-echo "[3/3] 注册 MCP（target=$TARGET）..."
+echo "[3/3] 注册 MCP（target=${TARGET}）..."
 "$VENV_PY" "$ROOT/scripts/install_mcp.py" --transport "$TRANSPORT" --target "$TARGET"
 
 echo ""

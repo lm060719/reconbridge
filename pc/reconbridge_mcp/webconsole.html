@@ -69,7 +69,7 @@
     </div>
     <label class="fld">传输方式</label>
     <select id="transport">
-      <option value="adb">adb（USB 数据线，自动读 token；不在同网也能连）</option>
+      <option value="adb">ADB 转发（USB 或无线 ADB，自动读取 token）</option>
       <option value="wifi">wifi（同局域网直连，需填 IP 和 token）</option>
     </select>
 
@@ -86,6 +86,8 @@
       <input id="url" type="text" placeholder="http://192.168.1.23:8787">
       <label class="fld">Token（手机 WebUI 里那个）</label>
       <input id="token" type="text" placeholder="设备上显示的 token">
+      <div id="wifiDiagnostic" class="statusline" role="status"></div>
+      <button id="checkWifi" class="mini" type="button">通过 ADB 重新检查</button>
     </div>
 
     <div class="row" style="margin-top:14px">
@@ -155,10 +157,33 @@ let lastSeq = 0;       // /api/recent 增量游标
 let evPaused = false;
 
 // ---- 连接卡 ----
+let diagnosticRequest = 0;
+async function checkWifi() {
+  const request = ++diagnosticRequest;
+  const line = $("wifiDiagnostic");
+  line.textContent = "正在通过 ADB 读取手机监听设置…";
+  try {
+    const r = await api("/api/wifi-diagnostic?" + new URLSearchParams({serial: $("serial").value}));
+    if (request !== diagnosticRequest) return;
+    if (!r.ok) { line.textContent = r.error; return; }
+    const parts = [`ADB 设备 ${r.serial}，配置地址 ${r.bind}，端口 ${r.port}。`];
+    if (r.listeners === null) parts.push("未取得实际监听状态。");
+    else if (r.listeners.length) parts.push("当前监听地址：" + r.listeners.join("、") + "。");
+    else parts.push("当前端口没有 TCP 监听。");
+    if (r.loopback_only) parts.push("回环地址仅供手机本机访问。要从电脑直连，请在手机 WebUI 的「网络设置」将监听地址改为 auto，点击「保存地址」。");
+    if (!r.enabled) parts.push("请在手机 WebUI 打开「端口开关」。");
+    line.textContent = parts.join(" ");
+  } catch (e) {
+    if (request === diagnosticRequest) line.textContent = "无法读取 ADB 诊断。可在手机 WebUI 核对监听地址和端口。";
+  }
+}
+$("checkWifi").addEventListener("click", checkWifi);
 function syncTransportUI() {
   const t = $("transport").value;
   $("adbBox").classList.toggle("hide", t !== "adb");
   $("wifiBox").classList.toggle("hide", t !== "wifi");
+  if (t === "wifi") checkWifi();
+  else diagnosticRequest++;
 }
 $("transport").addEventListener("change", syncTransportUI);
 

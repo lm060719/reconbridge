@@ -35,6 +35,10 @@ def validate(graph):
         if (not _text(ref) or not isinstance(component, dict) or not _text(component.get("name"))
                 or component.get("version") is not None and not _text(component["version"])):
             raise ValueError("invalid dependency component")
+        hashes = component.get("artifact_sha256", [])
+        if not isinstance(hashes, list) or len(hashes) > 256 or any(
+                not isinstance(h, str) or not re.fullmatch("[0-9a-f]{64}", h) for h in hashes):
+            raise ValueError("invalid artifact digest")
     for e in edges:
         if (not isinstance(e, dict) or not _text(e.get("parent")) or not _text(e.get("target"))
                 or e["parent"] != ROOT and e["parent"] not in nodes
@@ -106,19 +110,36 @@ def attach(doc, graph):
 
 def packaged_evidence(graph, apk):
     """A missing marker cannot distinguish shrinking from omitted metadata."""
-    if not graph or not apk or "maven_markers" not in apk:
+    if not graph or not apk or not any(k in apk for k in ("maven_markers", "embedded", "dependencies")):
         return None
     inventory_by_name = inventory(graph)
     observed = defaultdict(set)
     invalid = []
-    for path, marker in apk["maven_markers"].items():
+    owners = defaultdict(set)
+    for ref, node in graph["nodes"].items():
+        for sha in node.get("artifact_sha256", []):
+            owners[sha].add(ref)
+    exact, shared = {}, {}
+    for key in ("embedded", "dependencies", "resources"):
+        for path, sha in apk.get(key, {}).items():
+            refs = owners.get(sha) if isinstance(sha, str) else None
+            if refs:
+                if len(refs) == 1:
+                    ref = next(iter(refs))
+                    node = graph["nodes"][ref]
+                    exact[path] = ref
+                    if node.get("version"):
+                        observed[node["name"]].add(node["version"])
+                else:
+                    shared[path] = sha
+    for path, marker in apk.get("maven_markers", {}).items():
         if marker is None:
             invalid.append(path)
         elif isinstance(marker, dict) and _text(marker.get("name")) and _text(marker.get("version")):
             observed[marker["name"]].add(marker["version"])
         else:
             raise ValueError("invalid APK component marker")
-    result = {"matched": [], "version_mismatch": {}, "unconfirmed": [], "apk_only": [],
+    result = {"exact_files": exact, "ambiguous_files": shared, "matched": [], "version_mismatch": {}, "unconfirmed": [], "apk_only": [],
               "invalid_markers": sorted(invalid), "resolution_complete": not graph["issues"]}
     for name, item in inventory_by_name.items():
         if not observed.get(name):

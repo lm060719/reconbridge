@@ -1,0 +1,149 @@
+{
+  "schema_version": 2,
+  "session": {
+    "session_id": "d9be2ac614ac425f86b607774b374dac",
+    "package": "com.example.reconbridge.fixture",
+    "device_id": "DEV-A",
+    "transport": "adb",
+    "created_at": 1798640933334,
+    "case_id": "PERF-01",
+    "component_version": "android-performance/1",
+    "script": "memory-gfxinfo-v1/observe/2s",
+    "updated_at": 1798640937787,
+    "model": "25019PNF3C",
+    "android": "17",
+    "abi": "arm64-v8a",
+    "version": "1"
+  },
+  "events": [
+    {
+      "pid": 23421,
+      "since_ns": 1218242457659,
+      "frames": 245,
+      "janky": 1,
+      "source": "Android",
+      "kind": "frames_before",
+      "event_id": "d9be2ac614ac425f86b607774b374dac-0",
+      "clock": "host_ms",
+      "timestamp": 1798640933517,
+      "device_id": "DEV-A",
+      "round": 0
+    },
+    {
+      "pid": 23421,
+      "since_ns": 1218242457659,
+      "frames": 245,
+      "janky": 1,
+      "source": "Android",
+      "kind": "frames_after",
+      "event_id": "d9be2ac614ac425f86b607774b374dac-1",
+      "clock": "host_ms",
+      "timestamp": 1798640935564,
+      "device_id": "DEV-A",
+      "round": 0
+    },
+    {
+      "pid": 23421,
+      "java_mb": 1.72265625,
+      "native_mb": 11.42578125,
+      "pss_mib": 69.7646484375,
+      "rss_mib": 252.271484375,
+      "source": "Android",
+      "kind": "meminfo",
+      "event_id": "d9be2ac614ac425f86b607774b374dac-2",
+      "clock": "host_ms",
+      "timestamp": 1798640935634,
+      "device_id": "DEV-A",
+      "round": 0
+    },
+    {
+      "pid": 23421,
+      "since_ns": 1218242457659,
+      "frames": 245,
+      "janky": 1,
+      "source": "Android",
+      "kind": "frames_before",
+      "event_id": "d9be2ac614ac425f86b607774b374dac-3",
+      "clock": "host_ms",
+      "timestamp": 1798640935671,
+      "device_id": "DEV-A",
+      "round": 1
+    },
+    {
+      "pid": 23421,
+      "since_ns": 1218242457659,
+      "frames": 245,
+      "janky": 1,
+      "source": "Android",
+      "kind": "frames_after",
+      "event_id": "d9be2ac614ac425f86b607774b374dac-4",
+      "clock": "host_ms",
+      "timestamp": 1798640937716,
+      "device_id": "DEV-A",
+      "round": 1
+    },
+    {
+      "pid": 23421,
+      "java_mb": 1.71875,
+      "native_mb": 11.42578125,
+      "pss_mib": 69.783203125,
+      "rss_mib": 252.267578125,
+      "source": "Android",
+      "kind": "meminfo",
+      "event_id": "d9be2ac614ac425f86b607774b374dac-5",
+      "clock": "host_ms",
+      "timestamp": 1798640937787,
+      "device_id": "DEV-A",
+      "round": 1
+    }
+  ],
+  "gaps": [
+    {
+      "round": 0,
+      "reason": "empty or inconsistent frame window",
+      "stage": "frames_after"
+    },
+    {
+      "round": 1,
+      "reason": "empty or inconsistent frame window",
+      "stage": "frames_after"
+    }
+  ],
+  "runs": [
+    {
+      "ok": true,
+      "refs": {
+        "java_mb": "d9be2ac614ac425f86b607774b374dac-2",
+        "native_mb": "d9be2ac614ac425f86b607774b374dac-2",
+        "pss_mib": "d9be2ac614ac425f86b607774b374dac-2",
+        "rss_mib": "d9be2ac614ac425f86b607774b374dac-2"
+      },
+      "round": 0,
+      "java_mb": 1.72265625,
+      "native_mb": 11.42578125,
+      "pss_mib": 69.7646484375,
+      "rss_mib": 252.271484375,
+      "finished": true
+    },
+    {
+      "ok": true,
+      "refs": {
+        "java_mb": "d9be2ac614ac425f86b607774b374dac-5",
+        "native_mb": "d9be2ac614ac425f86b607774b374dac-5",
+        "pss_mib": "d9be2ac614ac425f86b607774b374dac-5",
+        "rss_mib": "d9be2ac614ac425f86b607774b374dac-5"
+      },
+      "round": 1,
+      "java_mb": 1.71875,
+      "native_mb": 11.42578125,
+      "pss_mib": 69.783203125,
+      "rss_mib": 252.267578125,
+      "finished": true
+    }
+  ],
+  "complete": false,
+  "requested_rounds": 2,
+  "window_s": 2.0,
+  "scope": "Android performance samples",
+  "skipped_rounds": []
+}

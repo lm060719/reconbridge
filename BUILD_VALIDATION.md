@@ -58,8 +58,8 @@ build/native/x86_64/
 
 | Job | 检查 |
 |---|---|
-| pytest | Windows/Linux/macOS 的 Python 测试、测试启动脚本、工具清单；Linux 额外用真实 Tracer APK 验证 SDK apkanalyzer |
-| tracer | Kotlin 单元测试与 debug APK 构建 |
+| pytest | Windows/Linux/macOS 的 Python 测试、工具清单，以及两个 APK 的 SDK 元数据对照 |
+| tracer | Kotlin 单元测试、Tracer 和 UI 示例的 debug APK 构建 |
 | daemon-syntax | C++ 语法、事件/JNI/native 状态、实时配置分派与实际 socket 协议集成测试 |
 | native | 固定 NDK 下分别构建 arm64-v8a/x86_64 的 daemon 与 Zygisk |
 | module-package | 等待以上检查成功，再收集新构建产物、打包、校验并上传 ZIP |
@@ -67,8 +67,9 @@ build/native/x86_64/
 启动脚本测试使用可控的小脚本验证参数传递，不下载真实 jadx/Ghidra 做完整反编译。
 工作流上传的是构建 artifact，不会自动发布 Release 或部署手机。
 
-`scripts/check_android_tools.py <APK>` 通过生产入口执行 apkanalyzer 的 summary/manifest/permissions/files。
-CI 的 pytest 等待 tracer 并下载其 APK；该 SDK 检查使用 runner 上真实的 Android cmdline-tools。
+`python scripts/check_android_tools.py <Tracer.apk> --demo <ui-demo.apk>` 对照原生 SDK 的摘要、清单、权限和文件列表，并验证中文带空格的路径、损坏文件、工具缺失和 16 KiB 尾部。检查仅修改临时副本。可通过 `RECONBRIDGE_APKANALYZER` 指定项目调用的工具，通过 `--reference` 指定同版原生启动器。
+CI 三个平台使用同一次构建的 APK，日志记录 SDK 版本、APK 散列和各项输出摘要。
+源码安装检查可在干净检出中运行 `python scripts/check_source_install.py`（检查脚本需要 Python 3.11+）。它调用各平台的安装脚本，两次注册后通过 CLI 注销，并核对临时用户目录里的 Claude JSON、Codex TOML、skill 和测试工作文件。Windows 使用系统自带的 Windows PowerShell。已有 `pc/.venv` 的检出会提示另选目录。
 设备 UI Automator/Perfetto 及异步 Xposed 联调不属于无设备 CI 的验证范围。
 
 本地回归：

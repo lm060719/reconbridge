@@ -1,0 +1,25 @@
+{
+  "timestamp": "2026-12-30T22:29:19+08:00",
+  "p3": {
+    "artifact_id": "b5a817a9cb9e82d7",
+    "session_id": "0d3fd452fdf7",
+    "package": "com.example.reconbridge.fixture",
+    "kind": "perfetto",
+    "created_at": 1798640955965,
+    "files": {
+      "trace.perfetto-trace": {
+        "bytes": 1119399,
+        "sha256": "777f34c8af75e340182eed4597f7a66fafd0ca220600af44cbafe5cc460b35b9"
+      }
+    },
+    "ok": true,
+    "duration_seconds": 3,
+    "buffer_mb": 8,
+    "scope": "system trace; not restricted to the target package",
+    "decoded": false,
+    "remote_cleanup": "confirmed",
+    "attachment_bytes": 1119399,
+    "artifact_dir": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\.investigations\\0d3fd452fdf7.workflow\\b5a817a9cb9e82d7"
+  },
+  "trace_bytes": 1119399
+}

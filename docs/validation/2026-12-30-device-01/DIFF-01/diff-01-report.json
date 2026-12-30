@@ -1,0 +1,955 @@
+{
+  "compatibility_matrix": [
+    {
+      "device_id": "DEV-A",
+      "device_type": "physical",
+      "transport": "usb",
+      "model": "25019PNF3C",
+      "android": "17",
+      "abi": "arm64-v8a",
+      "component_version": null,
+      "case_id": "DIFF-01",
+      "package": "com.example.reconbridge.fixture",
+      "version": "1.0.0",
+      "script": "diff-01",
+      "session_id": "495d380b39dc",
+      "project_id": null,
+      "process_instance_id": null,
+      "report_index": 0,
+      "missing": [
+        "component_version"
+      ],
+      "status": "partial",
+      "runs": 3,
+      "valid": 3,
+      "failed_rounds": [],
+      "gaps": 0,
+      "metrics": {
+        "cold_start_ms": {
+          "n": 3,
+          "median": 172,
+          "range": [
+            170,
+            174
+          ],
+          "unit": "ms"
+        }
+      }
+    },
+    {
+      "device_id": "DEV-A",
+      "device_type": "physical",
+      "transport": "usb",
+      "model": "25019PNF3C",
+      "android": "17",
+      "abi": "arm64-v8a",
+      "component_version": null,
+      "case_id": "DIFF-01",
+      "package": "com.example.reconbridge.fixture",
+      "version": "2.0.0",
+      "script": "diff-01",
+      "session_id": "e840c21c4cc7",
+      "project_id": null,
+      "process_instance_id": null,
+      "report_index": 1,
+      "missing": [
+        "component_version"
+      ],
+      "status": "partial",
+      "runs": 3,
+      "valid": 3,
+      "failed_rounds": [],
+      "gaps": 0,
+      "metrics": {
+        "cold_start_ms": {
+          "n": 3,
+          "median": 184,
+          "range": [
+            182,
+            186
+          ],
+          "unit": "ms"
+        }
+      }
+    }
+  ],
+  "calibrated_timeline": [],
+  "apk_bytes_delta": 0,
+  "incident_counts": {
+    "am_crash": [
+      null,
+      null
+    ],
+    "am_anr": [
+      null,
+      null
+    ]
+  },
+  "scenario_changes": null,
+  "dependency_changes": null,
+  "environment_changes_or_missing": {
+    "component_version": [
+      null,
+      null
+    ]
+  },
+  "median_delta": {},
+  "changes": {
+    "resources": {
+      "added": [],
+      "removed": [],
+      "modified": []
+    },
+    "dependencies": {
+      "added": [],
+      "removed": [],
+      "modified": []
+    },
+    "embedded": {
+      "added": [],
+      "removed": [],
+      "modified": [
+        "assets/build_tag.txt",
+        "classes.dex"
+      ]
+    },
+    "permissions": {
+      "added": [],
+      "removed": []
+    }
+  },
+  "static_changes": [
+    "manifest",
+    "embedded"
+  ],
+  "versions": [
+    "1.0.0",
+    "2.0.0"
+  ],
+  "static": {
+    "bytes": [
+      787491,
+      787491
+    ],
+    "manifest": [
+      "N: android=http://schemas.android.com/apk/res/android (line=2)\r\n  E: manifest (line=2)\r\n    A: http://schemas.android.com/apk/res/android:versionCode(0x0101021b)=1\r\n    A: http://schemas.android.com/apk/res/android:versionName(0x0101021c)=\"1.0.0\" (Raw: \"1.0.0\")\r\n    A: http://schemas.android.com/apk/res/android:compileSdkVersion(0x01010572)=34\r\n    A: http://schemas.android.com/apk/res/android:compileSdkVersionCodename(0x01010573)=\"14\" (Raw: \"14\")\r\n    A: package=\"com.example.reconbridge.fixture\" (Raw: \"com.example.reconbridge.fixture\")\r\n    A: platformBuildVersionCode=34\r\n    A: platformBuildVersionName=14\r\n      E: uses-sdk (line=4)\r\n        A: http://schemas.android.com/apk/res/android:minSdkVersion(0x0101020c)=27\r\n        A: http://schemas.android.com/apk/res/android:targetSdkVersion(0x01010270)=34\r\n      E: uses-permission (line=5)\r\n        A: http://schemas.android.com/apk/res/android:name(0x01010003)=\"android.permission.INTERNET\" (Raw: \"android.permission.INTERNET\")\r\n      E: application (line=6)\r\n        A: http://schemas.android.com/apk/res/android:label(0x01010001)=\"RB Fixture 1.0.0\" (Raw: \"RB Fixture 1.0.0\")\r\n        A: http://schemas.android.com/apk/res/android:extractNativeLibs(0x010104ea)=true\r\n          E: activity (line=7)\r\n            A: http://schemas.android.com/apk/res/android:name(0x01010003)=\".FixtureActivity\" (Raw: \".FixtureActivity\")\r\n            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true\r\n              E: intent-filter (line=8)\r\n                  E: action (line=9)\r\n                    A: http://schemas.android.com/apk/res/android:name(0x01010003)=\"android.intent.action.MAIN\" (Raw: \"android.intent.action.MAIN\")\r\n                  E: category (line=10)\r\n                    A: http://schemas.android.com/apk/res/android:name(0x01010003)=\"android.intent.category.LAUNCHER\" (Raw: \"android.intent.category.LAUNCHER\")\r\n          E: service (line=13)\r\n            A: http://schemas.android.com/apk/res/android:name(0x01010003)=\".WorkerService\" (Raw: \".WorkerService\")\r\n            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true\r\n            A: http://schemas.android.com/apk/res/android:process(0x01010011)=\":worker\" (Raw: \":worker\")\r\n",
+      "N: android=http://schemas.android.com/apk/res/android (line=2)\r\n  E: manifest (line=2)\r\n    A: http://schemas.android.com/apk/res/android:versionCode(0x0101021b)=2\r\n    A: http://schemas.android.com/apk/res/android:versionName(0x0101021c)=\"2.0.0\" (Raw: \"2.0.0\")\r\n    A: http://schemas.android.com/apk/res/android:compileSdkVersion(0x01010572)=34\r\n    A: http://schemas.android.com/apk/res/android:compileSdkVersionCodename(0x01010573)=\"14\" (Raw: \"14\")\r\n    A: package=\"com.example.reconbridge.fixture\" (Raw: \"com.example.reconbridge.fixture\")\r\n    A: platformBuildVersionCode=34\r\n    A: platformBuildVersionName=14\r\n      E: uses-sdk (line=4)\r\n        A: http://schemas.android.com/apk/res/android:minSdkVersion(0x0101020c)=27\r\n        A: http://schemas.android.com/apk/res/android:targetSdkVersion(0x01010270)=34\r\n      E: uses-permission (line=5)\r\n        A: http://schemas.android.com/apk/res/android:name(0x01010003)=\"android.permission.INTERNET\" (Raw: \"android.permission.INTERNET\")\r\n      E: application (line=6)\r\n        A: http://schemas.android.com/apk/res/android:label(0x01010001)=\"RB Fixture 2.0.0\" (Raw: \"RB Fixture 2.0.0\")\r\n        A: http://schemas.android.com/apk/res/android:extractNativeLibs(0x010104ea)=true\r\n          E: activity (line=7)\r\n            A: http://schemas.android.com/apk/res/android:name(0x01010003)=\".FixtureActivity\" (Raw: \".FixtureActivity\")\r\n            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true\r\n              E: intent-filter (line=8)\r\n                  E: action (line=9)\r\n                    A: http://schemas.android.com/apk/res/android:name(0x01010003)=\"android.intent.action.MAIN\" (Raw: \"android.intent.action.MAIN\")\r\n                  E: category (line=10)\r\n                    A: http://schemas.android.com/apk/res/android:name(0x01010003)=\"android.intent.category.LAUNCHER\" (Raw: \"android.intent.category.LAUNCHER\")\r\n          E: service (line=13)\r\n            A: http://schemas.android.com/apk/res/android:name(0x01010003)=\".WorkerService\" (Raw: \".WorkerService\")\r\n            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true\r\n            A: http://schemas.android.com/apk/res/android:process(0x01010011)=\":worker\" (Raw: \":worker\")\r\n"
+    ],
+    "permissions": [
+      [
+        "android.permission.INTERNET"
+      ],
+      [
+        "android.permission.INTERNET"
+      ]
+    ],
+    "resources": [
+      {
+        "resources.arsc": "1fa3cb291285348ec1b33c85e7317d989467707f4791c4e5302f2d312d1e18c8"
+      },
+      {
+        "resources.arsc": "1fa3cb291285348ec1b33c85e7317d989467707f4791c4e5302f2d312d1e18c8"
+      }
+    ],
+    "dependencies": [
+      {
+        "lib/arm64-v8a/librb_ambig.so": "3595ff91cff3b0b280ec20d92eadb1905678bb6a8b4daff1df362b791d204921",
+        "lib/arm64-v8a/librb_delayed.so": "8e99e1e7b84677c5bfdecdbb725df6ea8ee899b51a1d7f33074e73a679975d62",
+        "lib/arm64-v8a/librb_dep.so": "c89314c32263cc5d85ede2e49bfa07da8bb5a881e8aaee180be43bc2a2d34dba",
+        "lib/arm64-v8a/librb_dyn.so": "491659f5ac5d3804acbfb10bdce6e845ae1505e89645051255fc931030997e7c",
+        "lib/arm64-v8a/librb_fixture.so": "c4f0bede96f5f9d0e9919c2664eace81eeb72ae5a72421f875fb077c52937b5b",
+        "lib/arm64-v8a/librb_jni_exports.so": "e7507c309d572b7fef508c5493e5c5e4a7816f7d5170e14d323ebfa34b945364",
+        "lib/arm64-v8a/librb_outer.so": "f0d7f31232aef6952e225150ba4fb0bd3efe3c64357823bbdbdcc97227c07129"
+      },
+      {
+        "lib/arm64-v8a/librb_ambig.so": "3595ff91cff3b0b280ec20d92eadb1905678bb6a8b4daff1df362b791d204921",
+        "lib/arm64-v8a/librb_delayed.so": "8e99e1e7b84677c5bfdecdbb725df6ea8ee899b51a1d7f33074e73a679975d62",
+        "lib/arm64-v8a/librb_dep.so": "c89314c32263cc5d85ede2e49bfa07da8bb5a881e8aaee180be43bc2a2d34dba",
+        "lib/arm64-v8a/librb_dyn.so": "491659f5ac5d3804acbfb10bdce6e845ae1505e89645051255fc931030997e7c",
+        "lib/arm64-v8a/librb_fixture.so": "c4f0bede96f5f9d0e9919c2664eace81eeb72ae5a72421f875fb077c52937b5b",
+        "lib/arm64-v8a/librb_jni_exports.so": "e7507c309d572b7fef508c5493e5c5e4a7816f7d5170e14d323ebfa34b945364",
+        "lib/arm64-v8a/librb_outer.so": "f0d7f31232aef6952e225150ba4fb0bd3efe3c64357823bbdbdcc97227c07129"
+      }
+    ],
+    "embedded": [
+      {
+        "assets/build_tag.txt": "372571fa31570298c7d780f1dd96fbf4d5ac92cfd9620d5921fd61d1786ad250",
+        "assets/dyn_class.dex": "426e479bb4134c000837606ae25e44e69a308193f5fe32b4cb946cdeecc37af6",
+        "classes.dex": "b02658cc9713ce4c04b33699576d729f38c568d924f5738e604400eb7f696619"
+      },
+      {
+        "assets/build_tag.txt": "471b16f274989051bbbe9802002a41d8db4da90434ca232bbde61be00c5d0311",
+        "assets/dyn_class.dex": "426e479bb4134c000837606ae25e44e69a308193f5fe32b4cb946cdeecc37af6",
+        "classes.dex": "244fd49c07d9b2879c17c284c8488f72666ac2cf195ff2bb8ee8d73332fc5784"
+      }
+    ]
+  },
+  "reports": [
+    {
+      "schema_version": 2,
+      "session": {
+        "session_id": "495d380b39dc",
+        "package": "com.example.reconbridge.fixture",
+        "created_at": 1798640849387,
+        "updated_at": 1798640849389,
+        "note": "[redacted]",
+        "artifacts": {
+          "package_dir": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\com.example.reconbridge.fixture",
+          "apks": [
+            "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\com.example.reconbridge.fixture\\apk\\base.apk"
+          ],
+          "libs": [],
+          "jadx_dirs": [],
+          "hermes_dirs": []
+        },
+        "primary_apk": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\com.example.reconbridge.fixture\\apk\\base.apk",
+        "event_cursor": 0,
+        "temporary_hooks": [],
+        "discoveries": [],
+        "evidence_graph": {
+          "nodes": {},
+          "edges": []
+        },
+        "version": "1.0.0",
+        "device_id": "DEV-A",
+        "android": "17",
+        "model": "25019PNF3C",
+        "abi": "arm64-v8a",
+        "script": "diff-01",
+        "case_id": "DIFF-01",
+        "transport": "usb",
+        "device_type": "physical",
+        "runs": [
+          {
+            "ok": true,
+            "cold_start_ms": 170
+          },
+          {
+            "ok": true,
+            "cold_start_ms": 174
+          },
+          {
+            "ok": true,
+            "cold_start_ms": 172
+          }
+        ]
+      },
+      "tracks": [],
+      "aligned_timelines": [],
+      "receipts": [],
+      "sampled_peak_rss": null,
+      "packaged_evidence": null,
+      "dependency_graph": null,
+      "apk": {
+        "bytes": 787491,
+        "resources": {
+          "resources.arsc": "1fa3cb291285348ec1b33c85e7317d989467707f4791c4e5302f2d312d1e18c8"
+        },
+        "dependencies": {
+          "lib/arm64-v8a/librb_ambig.so": "3595ff91cff3b0b280ec20d92eadb1905678bb6a8b4daff1df362b791d204921",
+          "lib/arm64-v8a/librb_delayed.so": "8e99e1e7b84677c5bfdecdbb725df6ea8ee899b51a1d7f33074e73a679975d62",
+          "lib/arm64-v8a/librb_dep.so": "c89314c32263cc5d85ede2e49bfa07da8bb5a881e8aaee180be43bc2a2d34dba",
+          "lib/arm64-v8a/librb_dyn.so": "491659f5ac5d3804acbfb10bdce6e845ae1505e89645051255fc931030997e7c",
+          "lib/arm64-v8a/librb_fixture.so": "c4f0bede96f5f9d0e9919c2664eace81eeb72ae5a72421f875fb077c52937b5b",
+          "lib/arm64-v8a/librb_jni_exports.so": "e7507c309d572b7fef508c5493e5c5e4a7816f7d5170e14d323ebfa34b945364",
+          "lib/arm64-v8a/librb_outer.so": "f0d7f31232aef6952e225150ba4fb0bd3efe3c64357823bbdbdcc97227c07129"
+        },
+        "embedded": {
+          "assets/build_tag.txt": "372571fa31570298c7d780f1dd96fbf4d5ac92cfd9620d5921fd61d1786ad250",
+          "assets/dyn_class.dex": "426e479bb4134c000837606ae25e44e69a308193f5fe32b4cb946cdeecc37af6",
+          "classes.dex": "b02658cc9713ce4c04b33699576d729f38c568d924f5738e604400eb7f696619"
+        },
+        "maven_markers": {},
+        "package": "com.example.reconbridge.fixture",
+        "version_code": "1",
+        "version_name": "1.0.0",
+        "manifest": "N: android=http://schemas.android.com/apk/res/android (line=2)\r\n  E: manifest (line=2)\r\n    A: http://schemas.android.com/apk/res/android:versionCode(0x0101021b)=1\r\n    A: http://schemas.android.com/apk/res/android:versionName(0x0101021c)=\"1.0.0\" (Raw: \"1.0.0\")\r\n    A: http://schemas.android.com/apk/res/android:compileSdkVersion(0x01010572)=34\r\n    A: http://schemas.android.com/apk/res/android:compileSdkVersionCodename(0x01010573)=\"14\" (Raw: \"14\")\r\n    A: package=\"com.example.reconbridge.fixture\" (Raw: \"com.example.reconbridge.fixture\")\r\n    A: platformBuildVersionCode=34\r\n    A: platformBuildVersionName=14\r\n      E: uses-sdk (line=4)\r\n        A: http://schemas.android.com/apk/res/android:minSdkVersion(0x0101020c)=27\r\n        A: http://schemas.android.com/apk/res/android:targetSdkVersion(0x01010270)=34\r\n      E: uses-permission (line=5)\r\n        A: http://schemas.android.com/apk/res/android:name(0x01010003)=\"android.permission.INTERNET\" (Raw: \"android.permission.INTERNET\")\r\n      E: application (line=6)\r\n        A: http://schemas.android.com/apk/res/android:label(0x01010001)=\"RB Fixture 1.0.0\" (Raw: \"RB Fixture 1.0.0\")\r\n        A: http://schemas.android.com/apk/res/android:extractNativeLibs(0x010104ea)=true\r\n          E: activity (line=7)\r\n            A: http://schemas.android.com/apk/res/android:name(0x01010003)=\".FixtureActivity\" (Raw: \".FixtureActivity\")\r\n            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true\r\n              E: intent-filter (line=8)\r\n                  E: action (line=9)\r\n                    A: http://schemas.android.com/apk/res/android:name(0x01010003)=\"android.intent.action.MAIN\" (Raw: \"android.intent.action.MAIN\")\r\n                  E: category (line=10)\r\n                    A: http://schemas.android.com/apk/res/android:name(0x01010003)=\"android.intent.category.LAUNCHER\" (Raw: \"android.intent.category.LAUNCHER\")\r\n          E: service (line=13)\r\n            A: http://schemas.android.com/apk/res/android:name(0x01010003)=\".WorkerService\" (Raw: \".WorkerService\")\r\n            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true\r\n            A: http://schemas.android.com/apk/res/android:process(0x01010011)=\":worker\" (Raw: \":worker\")\r\n",
+        "permissions": [
+          "android.permission.INTERNET"
+        ]
+      },
+      "incidents": null,
+      "resources": {
+        "events": 0,
+        "duration_ms": null,
+        "attachment_bytes": 0,
+        "retention_days": null
+      },
+      "pending_cleanup": [],
+      "gaps": [],
+      "integrity": "unknown",
+      "conclusions": [],
+      "performance": {
+        "cold_start_ms": {
+          "unit": "ms",
+          "samples": [
+            {
+              "round": 0,
+              "ref": null,
+              "value": 170
+            },
+            {
+              "round": 1,
+              "ref": null,
+              "value": 174
+            },
+            {
+              "round": 2,
+              "ref": null,
+              "value": 172
+            }
+          ],
+          "n": 3,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": 172,
+          "range": [
+            170,
+            174
+          ]
+        },
+        "warm_start_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "hot_start_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "main_wait_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "dropped_frames": {
+          "unit": "frames",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "anr": {
+          "unit": "count",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "java_mb": {
+          "unit": "MiB",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "native_mb": {
+          "unit": "MiB",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "peak_memory_mb": {
+          "unit": "MiB",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "kernel_io_wait_max_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "unclassified_sleep_max_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "dropped_display_frames": {
+          "unit": "frames",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "main_lock_wait_max_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "main_io_wait_max_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "dropped_surface_frames": {
+          "unit": "frames",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "main_wakeup_median_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "main_wakeup_max_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "rendered_frames": {
+          "unit": "frames",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "janky_frames": {
+          "unit": "frames",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "jank_pct": {
+          "unit": "%",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "pss_mib": {
+          "unit": "MiB",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "rss_mib": {
+          "unit": "MiB",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "gc_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "cpu_pct": {
+          "unit": "%",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "threads": {
+          "unit": "count",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "fds": {
+          "unit": "count",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "ui_pass_pct": {
+          "unit": "%",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "crashes": {
+          "unit": "count",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        }
+      },
+      "runs": [
+        {
+          "ok": true,
+          "cold_start_ms": 170
+        },
+        {
+          "ok": true,
+          "cold_start_ms": 174
+        },
+        {
+          "ok": true,
+          "cold_start_ms": 172
+        }
+      ],
+      "failed_rounds": []
+    },
+    {
+      "schema_version": 2,
+      "session": {
+        "session_id": "e840c21c4cc7",
+        "package": "com.example.reconbridge.fixture",
+        "created_at": 1798640849390,
+        "updated_at": 1798640849392,
+        "note": "[redacted]",
+        "artifacts": {
+          "package_dir": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\com.example.reconbridge.fixture",
+          "apks": [
+            "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\com.example.reconbridge.fixture\\apk\\base.apk"
+          ],
+          "libs": [],
+          "jadx_dirs": [],
+          "hermes_dirs": []
+        },
+        "primary_apk": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\com.example.reconbridge.fixture\\apk\\base.apk",
+        "event_cursor": 0,
+        "temporary_hooks": [],
+        "discoveries": [],
+        "evidence_graph": {
+          "nodes": {},
+          "edges": []
+        },
+        "version": "2.0.0",
+        "device_id": "DEV-A",
+        "android": "17",
+        "model": "25019PNF3C",
+        "abi": "arm64-v8a",
+        "script": "diff-01",
+        "case_id": "DIFF-01",
+        "transport": "usb",
+        "device_type": "physical",
+        "runs": [
+          {
+            "ok": true,
+            "cold_start_ms": 182
+          },
+          {
+            "ok": true,
+            "cold_start_ms": 186
+          },
+          {
+            "ok": true,
+            "cold_start_ms": 184
+          }
+        ]
+      },
+      "tracks": [],
+      "aligned_timelines": [],
+      "receipts": [],
+      "sampled_peak_rss": null,
+      "packaged_evidence": null,
+      "dependency_graph": null,
+      "apk": {
+        "bytes": 787491,
+        "resources": {
+          "resources.arsc": "1fa3cb291285348ec1b33c85e7317d989467707f4791c4e5302f2d312d1e18c8"
+        },
+        "dependencies": {
+          "lib/arm64-v8a/librb_ambig.so": "3595ff91cff3b0b280ec20d92eadb1905678bb6a8b4daff1df362b791d204921",
+          "lib/arm64-v8a/librb_delayed.so": "8e99e1e7b84677c5bfdecdbb725df6ea8ee899b51a1d7f33074e73a679975d62",
+          "lib/arm64-v8a/librb_dep.so": "c89314c32263cc5d85ede2e49bfa07da8bb5a881e8aaee180be43bc2a2d34dba",
+          "lib/arm64-v8a/librb_dyn.so": "491659f5ac5d3804acbfb10bdce6e845ae1505e89645051255fc931030997e7c",
+          "lib/arm64-v8a/librb_fixture.so": "c4f0bede96f5f9d0e9919c2664eace81eeb72ae5a72421f875fb077c52937b5b",
+          "lib/arm64-v8a/librb_jni_exports.so": "e7507c309d572b7fef508c5493e5c5e4a7816f7d5170e14d323ebfa34b945364",
+          "lib/arm64-v8a/librb_outer.so": "f0d7f31232aef6952e225150ba4fb0bd3efe3c64357823bbdbdcc97227c07129"
+        },
+        "embedded": {
+          "assets/build_tag.txt": "471b16f274989051bbbe9802002a41d8db4da90434ca232bbde61be00c5d0311",
+          "assets/dyn_class.dex": "426e479bb4134c000837606ae25e44e69a308193f5fe32b4cb946cdeecc37af6",
+          "classes.dex": "244fd49c07d9b2879c17c284c8488f72666ac2cf195ff2bb8ee8d73332fc5784"
+        },
+        "maven_markers": {},
+        "package": "com.example.reconbridge.fixture",
+        "version_code": "2",
+        "version_name": "2.0.0",
+        "manifest": "N: android=http://schemas.android.com/apk/res/android (line=2)\r\n  E: manifest (line=2)\r\n    A: http://schemas.android.com/apk/res/android:versionCode(0x0101021b)=2\r\n    A: http://schemas.android.com/apk/res/android:versionName(0x0101021c)=\"2.0.0\" (Raw: \"2.0.0\")\r\n    A: http://schemas.android.com/apk/res/android:compileSdkVersion(0x01010572)=34\r\n    A: http://schemas.android.com/apk/res/android:compileSdkVersionCodename(0x01010573)=\"14\" (Raw: \"14\")\r\n    A: package=\"com.example.reconbridge.fixture\" (Raw: \"com.example.reconbridge.fixture\")\r\n    A: platformBuildVersionCode=34\r\n    A: platformBuildVersionName=14\r\n      E: uses-sdk (line=4)\r\n        A: http://schemas.android.com/apk/res/android:minSdkVersion(0x0101020c)=27\r\n        A: http://schemas.android.com/apk/res/android:targetSdkVersion(0x01010270)=34\r\n      E: uses-permission (line=5)\r\n        A: http://schemas.android.com/apk/res/android:name(0x01010003)=\"android.permission.INTERNET\" (Raw: \"android.permission.INTERNET\")\r\n      E: application (line=6)\r\n        A: http://schemas.android.com/apk/res/android:label(0x01010001)=\"RB Fixture 2.0.0\" (Raw: \"RB Fixture 2.0.0\")\r\n        A: http://schemas.android.com/apk/res/android:extractNativeLibs(0x010104ea)=true\r\n          E: activity (line=7)\r\n            A: http://schemas.android.com/apk/res/android:name(0x01010003)=\".FixtureActivity\" (Raw: \".FixtureActivity\")\r\n            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true\r\n              E: intent-filter (line=8)\r\n                  E: action (line=9)\r\n                    A: http://schemas.android.com/apk/res/android:name(0x01010003)=\"android.intent.action.MAIN\" (Raw: \"android.intent.action.MAIN\")\r\n                  E: category (line=10)\r\n                    A: http://schemas.android.com/apk/res/android:name(0x01010003)=\"android.intent.category.LAUNCHER\" (Raw: \"android.intent.category.LAUNCHER\")\r\n          E: service (line=13)\r\n            A: http://schemas.android.com/apk/res/android:name(0x01010003)=\".WorkerService\" (Raw: \".WorkerService\")\r\n            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true\r\n            A: http://schemas.android.com/apk/res/android:process(0x01010011)=\":worker\" (Raw: \":worker\")\r\n",
+        "permissions": [
+          "android.permission.INTERNET"
+        ]
+      },
+      "incidents": null,
+      "resources": {
+        "events": 0,
+        "duration_ms": null,
+        "attachment_bytes": 0,
+        "retention_days": null
+      },
+      "pending_cleanup": [],
+      "gaps": [],
+      "integrity": "unknown",
+      "conclusions": [],
+      "performance": {
+        "cold_start_ms": {
+          "unit": "ms",
+          "samples": [
+            {
+              "round": 0,
+              "ref": null,
+              "value": 182
+            },
+            {
+              "round": 1,
+              "ref": null,
+              "value": 186
+            },
+            {
+              "round": 2,
+              "ref": null,
+              "value": 184
+            }
+          ],
+          "n": 3,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": 184,
+          "range": [
+            182,
+            186
+          ]
+        },
+        "warm_start_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "hot_start_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "main_wait_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "dropped_frames": {
+          "unit": "frames",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "anr": {
+          "unit": "count",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "java_mb": {
+          "unit": "MiB",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "native_mb": {
+          "unit": "MiB",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "peak_memory_mb": {
+          "unit": "MiB",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "kernel_io_wait_max_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "unclassified_sleep_max_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "dropped_display_frames": {
+          "unit": "frames",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "main_lock_wait_max_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "main_io_wait_max_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "dropped_surface_frames": {
+          "unit": "frames",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "main_wakeup_median_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "main_wakeup_max_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "rendered_frames": {
+          "unit": "frames",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "janky_frames": {
+          "unit": "frames",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "jank_pct": {
+          "unit": "%",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "pss_mib": {
+          "unit": "MiB",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "rss_mib": {
+          "unit": "MiB",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "gc_ms": {
+          "unit": "ms",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "cpu_pct": {
+          "unit": "%",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "threads": {
+          "unit": "count",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "fds": {
+          "unit": "count",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "ui_pass_pct": {
+          "unit": "%",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        },
+        "crashes": {
+          "unit": "count",
+          "samples": [],
+          "n": 0,
+          "condition": "successful rounds with available finite measurements",
+          "statistic": "median and min/max",
+          "median": null,
+          "range": null
+        }
+      },
+      "runs": [
+        {
+          "ok": true,
+          "cold_start_ms": 182
+        },
+        {
+          "ok": true,
+          "cold_start_ms": 186
+        },
+        {
+          "ok": true,
+          "cold_start_ms": 184
+        }
+      ],
+      "failed_rounds": []
+    }
+  ]
+}

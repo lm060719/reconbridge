@@ -88,11 +88,47 @@ def test_ui_uncertain_input_is_not_retried(session,monkeypatch):
 
 def test_snapshot_screenshot_and_cleanup(session,monkeypatch):
     calls=[]
-    monkeypatch.setattr(device,"shell",lambda *a,**k:calls.append(a) or b"")
-    monkeypatch.setattr(device,"adb_bytes",lambda *a,**k: XML if a[1]=="cat" else b"\x89PNG\r\n\x1a\npayload")
+    def shell(*args, **kwargs):
+        calls.append(args)
+        return XML if args[0] == "sh" else b""
+    monkeypatch.setattr(device, "shell", shell)
+    monkeypatch.setattr(device,"adb_bytes",lambda *a,**k: b"\x89PNG\r\n\x1a\npayload")
     result=ui.capture_ui(session)
     assert result["ok"] and "screenshot.png" in result["files"]
     assert calls[-1][:2] == ("rm","-f")
+
+
+@pytest.mark.parametrize("outputs, expected_stage, taps", [
+    ([XML, b"", XML], None, 1),
+    ([XML, b"", b""], "after_snapshot", 1),
+    ([b"", b""], "before_snapshot", 0),
+    ([b"<broken"], "before_snapshot", 0),
+])
+def test_hierarchy_retry_never_repeats_input(session, monkeypatch, outputs, expected_stage, taps):
+    reads = iter(outputs)
+    calls = []
+
+    def shell(*args, **kwargs):
+        calls.append(args)
+        return next(reads) if args[0] == "sh" else b""
+
+    monkeypatch.setattr(device, "shell", shell)
+    result = ui.replay_ui_steps(session, [{"action": "tap", "selector": {"text": "Go"}}],
+                                execute=True, capture_events=False)
+    receipt = result["receipts"][0]
+    assert result["ok"] == (expected_stage is None)
+    assert receipt.get("failure_stage") == expected_stage
+    assert receipt["input_sent"] == bool(taps)
+    assert sum(call[0] == "input" for call in calls) == taps
+    dumps = [call[-1] for call in calls if call[0] == "uiautomator"]
+    assert len(set(dumps)) == len(dumps) == len(outputs)
+    assert dumps == [call[-1] for call in calls if call[0] == "rm"]
+    if expected_stage is None:
+        after = Path(result["artifact_dir"]) / "00-after.json"
+        assert json.loads(after.read_text(encoding="utf-8"))["hierarchy_attempts"] == 2
+    elif outputs[-1] == b"":
+        assert "no hierarchy XML in 2 attempts" in receipt["error"]
+        assert receipt["effect_unknown"] == bool(taps)
 
 
 def test_perfetto_capture_and_cleanup(session,monkeypatch):

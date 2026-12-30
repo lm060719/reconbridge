@@ -1,0 +1,82 @@
+{
+  "session_id": "5972443a2221",
+  "scenarios": [
+    {
+      "scenario": "missing",
+      "artifact_id": "8110f64bc0f55184",
+      "receipt": {
+        "index": 0,
+        "action": "tap",
+        "input_sent": false,
+        "input_attempted": false,
+        "before_sha256": "09d18943f0da0d61eeabc767c673d50b69fca6506b4ea30bfca3d7ffaf2ec043",
+        "ok": false,
+        "failure_stage": "precondition",
+        "error": "selector must match exactly one target node; matched 0",
+        "effect_unknown": false
+      }
+    },
+    {
+      "scenario": "duplicate",
+      "artifact_id": "dc23542915c9a175",
+      "receipt": {
+        "index": 0,
+        "action": "tap",
+        "input_sent": false,
+        "input_attempted": false,
+        "before_sha256": "09d18943f0da0d61eeabc767c673d50b69fca6506b4ea30bfca3d7ffaf2ec043",
+        "ok": false,
+        "failure_stage": "precondition",
+        "error": "selector must match exactly one target node; matched 2",
+        "effect_unknown": false
+      }
+    },
+    {
+      "scenario": "not_clickable",
+      "artifact_id": "d799e01b101ee7f5",
+      "receipt": {
+        "index": 0,
+        "action": "tap",
+        "input_sent": false,
+        "input_attempted": false,
+        "before_sha256": "09d18943f0da0d61eeabc767c673d50b69fca6506b4ea30bfca3d7ffaf2ec043",
+        "ok": false,
+        "failure_stage": "precondition",
+        "error": "selected node is not clickable",
+        "effect_unknown": false
+      }
+    },
+    {
+      "scenario": "disabled",
+      "artifact_id": "9c1551a58410d958",
+      "receipt": {
+        "index": 0,
+        "action": "tap",
+        "input_sent": false,
+        "input_attempted": false,
+        "before_sha256": "09d18943f0da0d61eeabc767c673d50b69fca6506b4ea30bfca3d7ffaf2ec043",
+        "ok": false,
+        "failure_stage": "precondition",
+        "error": "selected node is disabled",
+        "effect_unknown": false
+      }
+    },
+    {
+      "scenario": "changed",
+      "artifact_id": "75e38836041c5898",
+      "receipt": {
+        "index": 0,
+        "action": "tap",
+        "input_sent": false,
+        "input_attempted": false,
+        "before_sha256": "09d18943f0da0d61eeabc767c673d50b69fca6506b4ea30bfca3d7ffaf2ec043",
+        "ok": false,
+        "failure_stage": "precondition",
+        "error": "UI precondition changed; action not sent",
+        "effect_unknown": false
+      }
+    }
+  ],
+  "trailing_step": "tap advance",
+  "click_count_before_and_after": 1
+}

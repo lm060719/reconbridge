@@ -1,0 +1,254 @@
+{
+  "timestamp": "2026-12-30T22:16:23+08:00",
+  "pid": 7641,
+  "draining_runtime": {
+    "count": 2,
+    "package": "com.example.reconbridge.fixture",
+    "processes": [
+      {
+        "connected": true,
+        "kind": "native",
+        "live_reconcile": true,
+        "package": "com.example.reconbridge.fixture",
+        "process": "com.example.reconbridge.fixture",
+        "runtime": {
+          "config_revision": 5,
+          "configuration": {
+            "changed": true,
+            "config_revision": 5,
+            "jni_restart_required": true,
+            "native_targets": 0,
+            "semantics": "future_invocations; in-flight calls retain prior config",
+            "status": "applied"
+          },
+          "engine": {
+            "name": "shadowhook",
+            "status": "ready",
+            "symbol_resolution": "loader_snapshot_poll"
+          },
+          "history_evicted": 0,
+          "history_truncated": false,
+          "hooks": [],
+          "ingress_guard_capacity": 4096,
+          "ingress_guards": 2,
+          "installation_scope": "process_lifetime",
+          "jni_observers": [
+            {
+              "class_capacity": 1024,
+              "class_identity": "bounded_weak_reference",
+              "coverage": "future_registration_lifecycle_on_current_JNI_table",
+              "id": "__rb_jni",
+              "kind": "jni",
+              "live_unhook": false,
+              "observer_version": 2,
+              "process_instance": "7641-648-767605376",
+              "register_natives": "installed",
+              "status": "installed",
+              "unregister_natives": "installed"
+            }
+          ],
+          "kind": "native",
+          "live_disable": true,
+          "live_reconcile": true,
+          "live_unhook": true,
+          "loader": {
+            "continuous": true,
+            "events_dropped": 0,
+            "fini_code": 0,
+            "init_code": 0,
+            "latest_seq": 484,
+            "loaded_images": 478,
+            "mechanism": "shadowhook_linker_fini_init",
+            "scope": "linker managed images; raw munmap/custom loaders excluded",
+            "snapshot_interval_ms": 150,
+            "status": "installed"
+          },
+          "native_float_abi": {
+            "explicit_signature": true,
+            "max_args": 8,
+            "types": [
+              "float",
+              "double"
+            ],
+            "version": 1
+          },
+          "native_status_version": 3,
+          "physical_unhook": true,
+          "pid": 7641,
+          "process": "com.example.reconbridge.fixture",
+          "process_instance": "7641-648-762717719",
+          "removal_mode": "physical_after_drain",
+          "retained_hooks": [
+            {
+              "active": false,
+              "detail": {
+                "physical_unhook": true,
+                "reason": "configuration_removed",
+                "slot_reclaimable": true
+              },
+              "generation": 1,
+              "historical": true,
+              "id": "accept_add",
+              "lib": "librb_fixture.so",
+              "offset": null,
+              "slot": 0,
+              "status": "removed",
+              "symbol": "rb_add"
+            },
+            {
+              "active": false,
+              "detail": {
+                "in_flight": 1,
+                "reason": "configuration_removed",
+                "slot_reclaimable": false
+              },
+              "generation": 2,
+              "id": "blk_hook",
+              "lib": "librb_fixture.so",
+              "offset": null,
+              "slot": 0,
+              "status": "draining",
+              "symbol": "rb_blocking"
+            }
+          ],
+          "revision": 16,
+          "slot_capacity": 64,
+          "slots_used": 1,
+          "unload_tracking": true
+        },
+        "runtime_command": false,
+        "status_updated_at": 1798640178163
+      },
+      {
+        "connected": true,
+        "kind": "native",
+        "live_reconcile": true,
+        "package": "com.example.reconbridge.fixture",
+        "process": "com.example.reconbridge.fixture:worker",
+        "runtime": {
+          "config_revision": 5,
+          "configuration": {
+            "changed": true,
+            "config_revision": 5,
+            "jni_restart_required": true,
+            "native_targets": 0,
+            "semantics": "future_invocations; in-flight calls retain prior config",
+            "status": "applied"
+          },
+          "engine": {
+            "name": "shadowhook",
+            "status": "ready",
+            "symbol_resolution": "loader_snapshot_poll"
+          },
+          "history_evicted": 0,
+          "history_truncated": false,
+          "hooks": [],
+          "ingress_guard_capacity": 4096,
+          "ingress_guards": 2,
+          "installation_scope": "process_lifetime",
+          "jni_observers": [
+            {
+              "class_capacity": 1024,
+              "class_identity": "bounded_weak_reference",
+              "coverage": "future_registration_lifecycle_on_current_JNI_table",
+              "id": "__rb_jni",
+              "kind": "jni",
+              "live_unhook": false,
+              "observer_version": 2,
+              "process_instance": "7683-648-855696886",
+              "register_natives": "installed",
+              "status": "installed",
+              "unregister_natives": "installed"
+            }
+          ],
+          "kind": "native",
+          "live_disable": true,
+          "live_reconcile": true,
+          "live_unhook": true,
+          "loader": {
+            "continuous": true,
+            "events_dropped": 0,
+            "fini_code": 0,
+            "init_code": 0,
+            "latest_seq": 472,
+            "loaded_images": 466,
+            "mechanism": "shadowhook_linker_fini_init",
+            "scope": "linker managed images; raw munmap/custom loaders excluded",
+            "snapshot_interval_ms": 150,
+            "status": "installed"
+          },
+          "native_float_abi": {
+            "explicit_signature": true,
+            "max_args": 8,
+            "types": [
+              "float",
+              "double"
+            ],
+            "version": 1
+          },
+          "native_status_version": 3,
+          "physical_unhook": true,
+          "pid": 7683,
+          "process": "com.example.reconbridge.fixture:worker",
+          "process_instance": "7683-648-848588032",
+          "removal_mode": "physical_after_drain",
+          "retained_hooks": [
+            {
+              "active": false,
+              "detail": {
+                "physical_unhook": true,
+                "reason": "configuration_removed",
+                "slot_reclaimable": true
+              },
+              "generation": 1,
+              "historical": true,
+              "id": "accept_add",
+              "lib": "librb_fixture.so",
+              "offset": null,
+              "slot": 0,
+              "status": "removed",
+              "symbol": "rb_add"
+            },
+            {
+              "active": false,
+              "detail": {
+                "physical_unhook": true,
+                "reason": "configuration_removed",
+                "slot_reclaimable": true
+              },
+              "generation": 2,
+              "historical": true,
+              "id": "blk_hook",
+              "lib": "librb_fixture.so",
+              "offset": null,
+              "slot": 0,
+              "status": "removed",
+              "symbol": "rb_blocking"
+            }
+          ],
+          "revision": 17,
+          "slot_capacity": 64,
+          "slots_used": 0,
+          "unload_tracking": true
+        },
+        "runtime_command": false,
+        "status_updated_at": 1798640178162
+      }
+    ]
+  },
+  "bytes_before": "ff0301d1fd7b01a9f51300f9f44f03a9",
+  "bytes_draining": "78e30014fd7b01a9f51300f9f44f03a9",
+  "bytes_after": "ff0301d1fd7b01a9f51300f9f44f03a9",
+  "in_flight_result": {
+    "pid": 7641,
+    "ok": true,
+    "done": true,
+    "result": 888
+  },
+  "post_unhook_result": {
+    "pid": 7641,
+    "ok": true,
+    "done": true,
+    "result": 57
+  }
+}

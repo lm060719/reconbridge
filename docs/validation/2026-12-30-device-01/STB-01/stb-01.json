@@ -1,0 +1,12 @@
+{
+  "timestamp": "2026-12-30T22:18:25+08:00",
+  "pid": 10377,
+  "stress": {
+    "res": {
+      "pid": 10377,
+      "ok": true,
+      "stress": "calls=1664228,bad=0"
+    }
+  },
+  "control_steps": 10
+}

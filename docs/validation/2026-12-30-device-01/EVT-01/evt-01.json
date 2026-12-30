@@ -1,0 +1,82 @@
+{
+  "timestamp": "2026-12-30T22:24:42+08:00",
+  "status_before": {
+    "capacity": 400,
+    "count": 0,
+    "cursor_only": true,
+    "cursor_reset": false,
+    "earliest_seq": 2245503,
+    "events": [],
+    "integrity_scope": "daemon_ingress",
+    "latest_seq": 2245902,
+    "limit_truncated": false,
+    "lost_before_cursor": 2245502,
+    "overwritten_total": 2245502,
+    "retained": 400,
+    "stream_id": "89154941839-1917340955",
+    "subscriber_dropped_total": 0,
+    "subscribers": [],
+    "truncated": true,
+    "upstream_loss": "unknown",
+    "integrity": {
+      "supported": true,
+      "complete": false,
+      "cursor_reset": false,
+      "truncated": true,
+      "lost_before_cursor": 2245502,
+      "limit_truncated": false,
+      "scope": "daemon_ingress",
+      "upstream_loss": "unknown"
+    }
+  },
+  "matched_events": [
+    {
+      "action": "observe",
+      "args": [
+        {
+          "index": 0,
+          "type": "int",
+          "value": 11
+        }
+      ],
+      "hook_id": "evt_add",
+      "lib": "librb_fixture.so",
+      "native_config_revision": 1,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 21506,
+      "ret": {
+        "type": "int",
+        "value": 33
+      },
+      "seq": 2245903,
+      "stream_id": "89154941839-1917340955",
+      "symbol": "rb_add",
+      "tid": 21664,
+      "ts": 1798640683440
+    },
+    {
+      "action": "observe",
+      "args": [
+        {
+          "index": 0,
+          "type": "int",
+          "value": 11
+        }
+      ],
+      "hook_id": "evt_add",
+      "lib": "librb_fixture.so",
+      "native_config_revision": 1,
+      "package": "com.example.reconbridge.fixture",
+      "pid": 21506,
+      "ret": {
+        "type": "int",
+        "value": 33
+      },
+      "seq": 2245904,
+      "stream_id": "89154941839-1917340955",
+      "symbol": "rb_add",
+      "tid": 21665,
+      "ts": 1798640683502
+    }
+  ]
+}

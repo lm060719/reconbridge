@@ -104,6 +104,10 @@ def render(report):
                     f'{esc(job.get("rounds"))} 轮　剩余尝试次数 {esc(job.get("budget"))}</p>')
         if job.get("uncommitted_attempts"):
             page.append("<strong>未纳入结果的采样目录，保留待核查</strong>" + raw(job["uncommitted_attempts"]))
+    pending = [item for item in data["receipts"] if item["receipt"]["effect_unknown"]]
+    if pending:
+        page.append(f'<details><summary><strong>效果待核实 {len(pending)} 项，禁止自动重试</strong></summary>'
+                    + raw(pending) + "</details>")
     if data.get("pending_cleanup"):
         page.append("<strong>临时文件清理尚未确认</strong>" + raw(data["pending_cleanup"]))
     if s.get("pending"):
@@ -171,7 +175,8 @@ def render(report):
                     page.append(f'<p>{point["ms"]:.4g} ms</p><div class="bar"><i style="width:{width:.2f}%"></i></div>')
                     page.append(_sample_links(data, "", [{"round": 0, "ref": point["refs"], "value": ""}], timing=True))
                 page.append("</section>")
-            for key in ("main_lock_wait_max_ms", "main_io_wait_max_ms", "dropped_display_frames"):
+            for key in ("main_lock_wait_max_ms", "main_io_wait_max_ms", "dropped_display_frames",
+                        "kernel_io_wait_max_ms", "unclassified_sleep_max_ms"):
                 if key in run:
                     page.append(f'<section><b>{METRIC_NAMES[key]}</b>　{esc(run[key])} {METRICS[key]}'
                                 + _sample_links(data, "", [{"round": i, "ref": run.get("refs", {}).get(key),
@@ -183,7 +188,7 @@ def render(report):
     heading(4)
     page.append(_dependency_section(data.get("dependency_graph")))
     if data.get("packaged_evidence"):
-        page.append("<details><summary>Gradle 与 APK 内 Maven 标记核对</summary>"
+        page.append("<details><summary>Gradle 与 APK 文件及 Maven 标记核对</summary>"
                     "<p>缺少标记不能证明依赖被裁剪。版本冲突需要核对构建产物。</p>"
                     + raw(data["packaged_evidence"]) + "</details>")
     page.append("<ul>" + "".join(links) + "</ul>")
@@ -219,6 +224,7 @@ def render(report):
 
 
 METRIC_NAMES = {
+    "kernel_io_wait_max_ms": "主线程内核标记 I/O 等待峰值", "unclassified_sleep_max_ms": "主线程未归因睡眠峰值",
     "dropped_display_frames": "关联显示帧丢弃数", "main_lock_wait_max_ms": "主线程锁等待峰值",
     "main_io_wait_max_ms": "主线程 I/O 等待峰值",
     "main_wakeup_median_ms": "主线程唤醒至运行中位数", "main_wakeup_max_ms": "主线程唤醒至运行最长时间",
@@ -536,6 +542,10 @@ live.onclick = async () => {
         if (!row.service_instance_id || !row.device || !Number.isFinite(row.at)) throw Error();
         const stamp = new Date(row.at * 1000).toLocaleTimeString();
         const rss = Number.isFinite(row.rss_bytes) ? (row.rss_bytes / 1048576).toFixed(1) : "—";
+        const tasks = Array.isArray(row.tasks) ? row.tasks.slice(0,64) : [];
+        document.querySelector("#liveTasks").textContent = tasks.map(t =>
+          String(t.id).slice(0,8) + "　" + t.state + "　" + t.cursor + "/" + t.total +
+          (t.verify ? "　待核实" : "") + (t.cleanup ? "　待清理 " + t.cleanup : "")).join("\n");
         statusLine.textContent = [stamp, row.device, row.phase, "RSS " + rss + " MiB",
           "CPU " + (row.cpu_pct ?? "—") + "%", "排队 " + (row.queued ?? "—"),
           "丢弃 " + (row.subscriber_dropped_total ?? "—"), row.gap || ""].join("　");
@@ -551,7 +561,7 @@ live.onclick = async () => {
 <input id="find" type="search" placeholder="关键词、线程或事件编号"></label>
 <label><input id="issues" type="checkbox"> 仅失败或未解析</label>
 <button id="reset">重置</button> <output id="matches"></output>
-<hr><button id="live">读取监控日志</button> <output id="liveStatus">选择本地 JSONL，每 2 秒更新最新一条</output></section>"""
+<hr><button id="live">读取监控日志</button> <output id="liveStatus">选择本地 JSONL，每 2 秒更新最新一条</output><pre id="liveTasks"></pre></section>"""
     return (page.replace("default-src 'none';", f"default-src 'none';script-src 'sha256-{digest}';", 1)
             .replace("</style>", "input,button{font:inherit;padding:.35em;border:1px solid #789;border-radius:5px}"
                      "button{background:#00665f;color:white;cursor:pointer}input[type=search]{max-width:100%}</style>", 1)
@@ -559,7 +569,32 @@ live.onclick = async () => {
             .replace("</body>", "<script>" + script + "</script></body>", 1))
 
 
+def _request_cli(args):
+    from .sdk import execute, failure
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--request", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    opts = parser.parse_args(args)
+    try:
+        with opts.request.open("rb") as source:
+            data = source.read(64 * 1024 * 1024 + 1)
+        if len(data) > 64 * 1024 * 1024:
+            response = failure("REQUEST_TOO_LARGE", "read", "request exceeds 64 MiB")
+        else:
+            response = execute(json.loads(data.decode("utf-8-sig")))
+    except OSError as exc:
+        response = failure("READ_FAILED", "read", type(exc).__name__)
+    except (ValueError, RecursionError):
+        response = failure("INVALID_JSON", "read", "expected a UTF-8 JSON request")
+    with opts.out.open("x", encoding="utf-8") as out:
+        json.dump(response, out, indent=2, allow_nan=False)
+    if not response["ok"]:
+        raise SystemExit(2)
+
+
 def main(args):
+    if args and args[0] == "--request":
+        return _request_cli(args)
     parser = argparse.ArgumentParser()
     parser.add_argument("report", type=Path)
     parser.add_argument("--compare", type=Path)
@@ -600,9 +635,10 @@ def main(args):
         parser.error("provide up to 30 matching --trace and --pid pairs")
     if len(opts.compare_trace) != len(opts.compare_pid) or len(opts.compare_trace) > 30 or (opts.compare_trace and not opts.compare):
         parser.error("--compare-trace requires --compare and --compare-pid")
-    doc = load_report(opts.report)
+    from . import sdk
+    doc = sdk.load(opts.report)
     if opts.dependencies:
-        dependencies.attach(doc, dependencies.load_graph(opts.dependencies))
+        doc = sdk.with_dependencies(doc, opts.dependencies)
 
     def add_trace(target, path, pid):
         from .imports import attach_trace
@@ -611,24 +647,20 @@ def main(args):
         except ImportError:
             parser.error("Perfetto import needs the optional perfetto and protobuf packages")
 
-    if opts.apk or opts.compare_apk:
-        from .imports import add_apk
-        if opts.apk:
-            add_apk(doc, opts.apk, opts.aapt2)
+    if opts.apk:
+        doc = sdk.with_apk(doc, opts.apk, opts.aapt2)
     for path, pid in zip(opts.trace, opts.pid):
         add_trace(doc, path, pid)
     if opts.event_log:
-        from .imports import incident_summary
-        doc["incidents"] = incident_summary(opts.event_log, doc["session"].get("package"))
+        doc = sdk.with_event_log(doc, opts.event_log)
     if opts.compare:
-        other = load_report(opts.compare)
+        other = sdk.load(opts.compare)
         if opts.compare_dependencies:
-            dependencies.attach(other, dependencies.load_graph(opts.compare_dependencies))
+            other = sdk.with_dependencies(other, opts.compare_dependencies)
         if opts.compare_apk:
-            add_apk(other, opts.compare_apk, opts.aapt2)
+            other = sdk.with_apk(other, opts.compare_apk, opts.aapt2)
         if opts.compare_event_log:
-            from .imports import incident_summary
-            other["incidents"] = incident_summary(opts.compare_event_log, other["session"].get("package"))
+            other = sdk.with_event_log(other, opts.compare_event_log)
         for path, pid in zip(opts.compare_trace, opts.compare_pid):
             add_trace(other, path, pid)
         scenarios = scenario_review.load_diffs(opts.scenario_diffs) if opts.scenario_diffs else None

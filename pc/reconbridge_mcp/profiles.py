@@ -2,7 +2,7 @@
 import os
 from .sdk import analyze, capabilities, compare
 
-LITE = set("""device_fleet compatibility_matrix task_overview task_checkpoint project_history index_session capability_inventory review_session compare_reports device_status list_packages
+LITE = set("""task_batch sdk_request device_fleet compatibility_matrix task_overview task_checkpoint project_history index_session capability_inventory review_session compare_reports device_status list_packages
 toolchain_status list_artifacts investigation_status diagnose_target event_stream_status
 preview_report export_investigation_report""".split())
 STANDARD = LITE | set("""sampling_queue analyze_apk_metadata android_tool_status capture_ui capture_perfetto
@@ -13,6 +13,12 @@ diff_scenarios diff_call_graph_scenarios list_scenarios list_call_graph_scenario
 def configure(mcp):
     mode = os.getenv("RECONBRIDGE_PROFILE", "full").lower()
     allowed = {"full": None, "lite": LITE, "standard": STANDARD}[mode]
+
+    @mcp.tool()
+    def sdk_request(request: dict) -> dict:
+        """Run a versioned offline SDK request on supplied JSON without device access."""
+        from .sdk import execute
+        return execute(request)
 
     @mcp.tool()
     def review_session(session_id: str) -> dict:
@@ -53,9 +59,14 @@ def configure(mcp):
     @mcp.tool()
     def task_overview(project: str, device: str) -> dict:
         """Inspect both local queues, unresolved effects, deadlines and pending cleanup."""
-        store = journal()
-        from .monitor import history
-        return {"tasks": store.overview(project, device), "resources": history(store, project, device)}
+        from .workspace import Workspace
+        return Workspace(settings.workdir / ".studio").overview(project, device)
+
+    @mcp.tool()
+    def task_batch(project: str, items: list[dict]) -> dict:
+        """Pause, resume, cancel, recover or expire selected local tasks without dispatching input."""
+        from .workspace import Workspace
+        return {"results": Workspace(settings.workdir / ".studio").batch(project, items)}
 
     @mcp.tool()
     def task_checkpoint(project: str, device: str, package: str, instance: str, action: str,
@@ -91,7 +102,9 @@ def configure(mcp):
             if counter:
                 from .workflow_artifacts import read_counter
                 payload["observed_counter"] = read_counter(snapshots[0], counter["resource_id"])
-        return {"result": store.task(project, device, package, instance, action, task_id, redact(payload))}
+        from .workspace import Workspace
+        return {"result": Workspace(settings.workdir / ".studio").checkpoint(
+            project, device, package, instance, action, task_id, redact(payload))}
 
     @mcp.tool()
     def sampling_queue(project: str, device: str, action: str = "list",

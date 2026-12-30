@@ -1,0 +1,57 @@
+{
+  "timestamp": "2026-12-30T22:27:28+08:00",
+  "open_target": {
+    "session_id": "e5b2049a0bd8",
+    "package": "com.example.reconbridge.fixture",
+    "primary_apk": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\com.example.reconbridge.fixture\\apk\\base.apk",
+    "dex_index": {
+      "ready": false,
+      "path": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\.index\\dex\\dc70c792a952ec1cb1529bf9.sqlite3",
+      "bytes": 0,
+      "schema_version": 3
+    },
+    "dex_index_ready": false,
+    "apk_count": 1,
+    "lib_count": 0,
+    "jadx_ready": false,
+    "jadx_dirs": [],
+    "event_cursor": 0,
+    "temporary_hooks": [],
+    "discoveries": [],
+    "evidence_graph": {
+      "node_count": 0,
+      "edge_count": 0,
+      "node_types": {},
+      "relations": {}
+    },
+    "call_scenario_count": 0,
+    "created_at": 1798640846529,
+    "updated_at": 1798640848146,
+    "workflow": "open_target -> investigate；已知具体方法后用 inspect_method / trace_target"
+  },
+  "prepare_index": {
+    "ok": false,
+    "error": "DEX 索引构建worker 未产出结果，可能触发了内存上限",
+    "worker_exit": 1,
+    "timed_out": false,
+    "memory_limit_enforced": true,
+    "memory_limit_mb": 4096,
+    "log_tail": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\.hostenv\\Scripts\\python.exe: Error while finding module specification for 'reconbridge_mcp.dex_worker' (ModuleNotFoundError: No module named 'reconbridge_mcp')\r\n",
+    "session_id": "e5b2049a0bd8",
+    "package": "com.example.reconbridge.fixture"
+  },
+  "search_target": {
+    "ok": false,
+    "error": "DEX 索引构建worker 未产出结果，可能触发了内存上限",
+    "worker_exit": 1,
+    "timed_out": false,
+    "memory_limit_enforced": true,
+    "memory_limit_mb": 4096,
+    "log_tail": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\.hostenv\\Scripts\\python.exe: Error while finding module specification for 'reconbridge_mcp.dex_worker' (ModuleNotFoundError: No module named 'reconbridge_mcp')\r\n",
+    "fallback_exit": 1,
+    "fallback_log_tail": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\.hostenv\\Scripts\\python.exe: Error while finding module specification for 'reconbridge_mcp.dex_worker' (ModuleNotFoundError: No module named 'reconbridge_mcp')\r\n",
+    "session_id": "e5b2049a0bd8",
+    "package": "com.example.reconbridge.fixture",
+    "strategy": "dex-worker"
+  }
+}

@@ -104,12 +104,13 @@ function Install-Jadx([string]$toolsDir) {
     Write-Host "  OK - jadx installed to $jadxDir" -ForegroundColor Green
 }
 
-function Stop-RunningReconbridgeMcp() {
+function Stop-RunningReconbridgeMcp([string]$installedExe) {
     # an in-place update/reinstall fails to delete files while the exe (e.g. the MCP
     # subprocess a running Claude Code / Codex session already spawned) is loaded -
     # Windows keeps its .pyd/.dll files locked. Stop it first so extraction can proceed;
     # the client just needs restarting afterwards to relaunch the new build anyway.
-    $running = Get-Process -Name "reconbridge-mcp" -ErrorAction SilentlyContinue
+    $running = Get-Process -Name "reconbridge-mcp" -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -eq $installedExe }
     if ($running) {
         Write-Host "  stopping running reconbridge-mcp.exe (PID $($running.Id -join ', ')) to release file locks ..." -ForegroundColor Yellow
         Write-Host "  (this is the MCP subprocess of an already-open Claude Code / Codex session; restart it after install)" -ForegroundColor DarkGray
@@ -121,7 +122,7 @@ function Stop-RunningReconbridgeMcp() {
 function Remove-DirWithRetry([string]$path, [int]$retries = 6) {
     for ($i = 0; $i -lt $retries; $i++) {
         try {
-            Remove-Item $path -Recurse -Force -ErrorAction Stop
+            Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop
             return
         } catch {
             if ($i -eq $retries - 1) {
@@ -179,22 +180,42 @@ if ($assetUrl -match '^https?://') {
     Copy-Item ($assetUrl -replace '^file:///?','') $tmp -Force
 }
 
-# 2) clean old + extract (only the reconbridge-mcp subdir; keeps sibling work\ etc.)
+# 2) Validate the extracted app before touching an existing installation.
 Write-Host "[2/4] extracting to $app ..." -ForegroundColor Yellow
-if (Test-Path $app) {
-    Stop-RunningReconbridgeMcp
-    Remove-DirWithRetry $app
-}
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
-Expand-Archive -Path $tmp -DestinationPath $dest -Force
-Remove-Item $tmp -Force -ErrorAction SilentlyContinue
-
-if (-not (Test-Path $exe)) { throw "exe not found after extract: $exe" }
-
-# 3) self-register into the selected client(s)
-Write-Host "[3/4] registering (target=$target, transport=$transport) ..." -ForegroundColor Yellow
-& $exe --register --target $target --transport $transport
-if ($LASTEXITCODE -ne 0) { throw "register failed (exit $LASTEXITCODE)" }
+$stage = Join-Path $dest ("stage-" + [guid]::NewGuid().ToString("N"))
+$unpacked = Join-Path $stage "archive"
+$incoming = Join-Path $unpacked "reconbridge-mcp"
+$backup = Join-Path $stage "previous-install"
+try {
+    Expand-Archive -LiteralPath $tmp -DestinationPath $unpacked
+    if (-not (Test-Path -LiteralPath (Join-Path $incoming "reconbridge-mcp.exe") -PathType Leaf)) {
+        throw "archive is missing reconbridge-mcp/reconbridge-mcp.exe"
+    }
+    if (Test-Path -LiteralPath $app) {
+        Stop-RunningReconbridgeMcp $exe
+        [IO.Directory]::Move($app, $backup)
+    }
+    $replaced = $false
+    try {
+        [IO.Directory]::Move($incoming, $app)
+        $replaced = $true
+        Write-Host "[3/4] registering (target=$target, transport=$transport) ..." -ForegroundColor Yellow
+        & $exe --register --target $target --transport $transport
+        if ($LASTEXITCODE -ne 0) { throw "register failed (exit $LASTEXITCODE)" }
+    } catch {
+        if ($replaced) { Remove-DirWithRetry $app }
+        if (Test-Path -LiteralPath $backup) { [IO.Directory]::Move($backup, $app) }
+        throw
+    }
+    if (Test-Path -LiteralPath $backup) { Remove-DirWithRetry $backup }
+} finally {
+    Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+    # Keep the original files for manual recovery if restoring them failed.
+    if ((Test-Path -LiteralPath $stage) -and -not (Test-Path -LiteralPath $backup)) {
+        Remove-Item -LiteralPath $stage -Recurse -Force
+    }
+}
 
 # 4) optional decompile toolchain (jadx / Ghidra+JDK21) - dexkit_search already works
 #    without these, via the androguard bundled in the exe.

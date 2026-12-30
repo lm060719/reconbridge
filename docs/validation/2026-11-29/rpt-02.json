@@ -1,0 +1,25 @@
+{
+  "case": "RPT-02",
+  "fixture": "synthetic PC workflow record",
+  "html_fixture": "<script type=\"text/plain\">qa-fixture</script>",
+  "html_script_element_count": 0,
+  "redacted_fields": [
+    "token",
+    "password",
+    "text",
+    "content-desc",
+    "args",
+    "ret"
+  ],
+  "raw_exclusions_checked": [
+    "data.perfetto-trace",
+    "hierarchy.xml",
+    "sample.apk",
+    "screenshot.png"
+  ],
+  "source_record_retains_synthetic_markers": true,
+  "free_text_preserved": true,
+  "archive_member_count": 4,
+  "bundle_sha256": "21206ba0150ee06cb9a0e2d4809e062c183a7a560ecd4a1d41547916bd5a9ec7",
+  "session_id": "1b774fe9ee3a"
+}

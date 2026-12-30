@@ -1,0 +1,98 @@
+{
+  "timestamp": "2026-12-30T22:21:25+08:00",
+  "pid": 12761,
+  "pending": {
+    "active": true,
+    "config_index": 0,
+    "detail": {
+      "reason": "library_not_loaded"
+    },
+    "generation": 6,
+    "id": "ldr01_delayed",
+    "lib": "librb_delayed.so",
+    "offset": null,
+    "requested": {
+      "action": {
+        "ret_value": 4242,
+        "type": "replace_ret"
+      },
+      "id": "ldr01_delayed",
+      "kind": "native",
+      "lib": "librb_delayed.so",
+      "signature": {
+        "args": [
+          "int64"
+        ],
+        "ret": "int64"
+      },
+      "symbol": "rb_delayed_fn"
+    },
+    "slot": 0,
+    "status": "pending",
+    "symbol": "rb_delayed_fn"
+  },
+  "installed": {
+    "active": true,
+    "config_index": 0,
+    "detail": {
+      "address": "0x7b8d1bd5e0",
+      "code": 0,
+      "library_generation": 482
+    },
+    "generation": 6,
+    "id": "ldr01_delayed",
+    "lib": "librb_delayed.so",
+    "offset": null,
+    "requested": {
+      "action": {
+        "ret_value": 4242,
+        "type": "replace_ret"
+      },
+      "id": "ldr01_delayed",
+      "kind": "native",
+      "lib": "librb_delayed.so",
+      "signature": {
+        "args": [
+          "int64"
+        ],
+        "ret": "int64"
+      },
+      "symbol": "rb_delayed_fn"
+    },
+    "slot": 0,
+    "status": "installed",
+    "symbol": "rb_delayed_fn"
+  },
+  "call_del": {
+    "pid": 12761,
+    "ok": true,
+    "result": 4242
+  },
+  "bad_sym_failed": {
+    "active": true,
+    "config_index": 1,
+    "detail": {
+      "attempts": 200,
+      "reason": "loaded_library_symbol_not_resolved"
+    },
+    "generation": 2,
+    "id": "ldr01_bad_sym",
+    "lib": "librb_fixture.so",
+    "offset": null,
+    "requested": {
+      "id": "ldr01_bad_sym",
+      "kind": "native",
+      "lib": "librb_fixture.so",
+      "signature": {
+        "args": [
+          "int64"
+        ],
+        "ret": "int64"
+      },
+      "symbol": "nonexistent_symbol_xyz"
+    },
+    "slot": 1,
+    "status": "failed",
+    "symbol": "nonexistent_symbol_xyz"
+  }
+}

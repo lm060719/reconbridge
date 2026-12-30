@@ -1,0 +1,386 @@
+<!doctype html><html lang="zh"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'">
+<title>ReconBridge Studio</title><style>
+body{font:15px/1.65 system-ui;color:#183442;background:#eff4f5;margin:auto;max-width:1080px;padding:4vw}
+nav{background:#103546;padding:15px;position:sticky;top:0;display:flex;gap:2vw;flex-wrap:wrap}
+nav a{color:white}a{color:#00665f}section,details{background:white;padding:14px;margin:10px 0;border-radius:8px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}h2,details{scroll-margin-top:100px}
+summary{cursor:pointer}strong{color:#a03516}article{border-left:3px solid #108779;padding-left:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.grid section{margin:0}.bar{height:8px;background:#c8dbdd;margin:5px 0 16px}
+.bar i{display:block;height:100%;background:#226280}.after i{background:#008775}
+h1,section,summary{overflow-wrap:anywhere}section:target{scroll-margin-top:100px}
+:target{outline:2px solid #108779}small{color:#486172}</style><body>
+<small>ReconBridge Studio　/　离线快照</small><h1>com.example.reconbridge.fixture　</h1><nav><a href="#p0">设备与组件</a><a href="#p1">会话管理</a><a href="#p2">事件时间线</a><a href="#p3">证据关系图</a><a href="#p4">离线报告</a></nav><h2 id="p0">设备与组件</h2><section><div>设备　<b>DEV-A</b></div><div>型号　<b>未记录</b></div><div>Android　<b>未记录</b></div><div>ABI　<b>未记录</b></div><div>连接方式　<b>未记录</b></div><div>组件版本　<b>未记录</b></div></section><h2 id="p1">会话管理</h2><section>会话 77662cc0f035　采集状态 unknown　缺口与排除项 0<p>事件 0 条　附件 547 字节</p><pre>[]</pre></section><details><summary>会话详情</summary><pre>{
+  &quot;session_id&quot;: &quot;77662cc0f035&quot;,
+  &quot;package&quot;: &quot;com.example.reconbridge.fixture&quot;,
+  &quot;created_at&quot;: 1798640975664,
+  &quot;updated_at&quot;: 1798640975665,
+  &quot;note&quot;: &quot;[redacted]&quot;,
+  &quot;artifacts&quot;: {
+    &quot;package_dir&quot;: &quot;F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\com.example.reconbridge.fixture&quot;,
+    &quot;apks&quot;: [
+      &quot;F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\com.example.reconbridge.fixture\\apk\\base.apk&quot;
+    ],
+    &quot;libs&quot;: [],
+    &quot;jadx_dirs&quot;: [],
+    &quot;hermes_dirs&quot;: []
+  },
+  &quot;primary_apk&quot;: &quot;F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\com.example.reconbridge.fixture\\apk\\base.apk&quot;,
+  &quot;event_cursor&quot;: 0,
+  &quot;temporary_hooks&quot;: [],
+  &quot;discoveries&quot;: [],
+  &quot;evidence_graph&quot;: {
+    &quot;nodes&quot;: {},
+    &quot;edges&quot;: []
+  },
+  &quot;device_id&quot;: &quot;DEV-A&quot;,
+  &quot;case_id&quot;: &quot;RPT-01&quot;,
+  &quot;script&quot;: &quot;regression-batch-01&quot;
+}</pre></details><h2 id="p2">事件时间线</h2><h2 id="p3">证据关系图</h2><pre>[]</pre><small>已核对归档清单中的 4 个文件</small><h2 id="p4">离线报告</h2><ul></ul><section><b>性能中位数</b><p>没有有效样本，无法计算。</p></section><details><summary>性能样本与失败轮次</summary><pre>{
+  &quot;cold_start_ms&quot;: {
+    &quot;unit&quot;: &quot;ms&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;warm_start_ms&quot;: {
+    &quot;unit&quot;: &quot;ms&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;hot_start_ms&quot;: {
+    &quot;unit&quot;: &quot;ms&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;main_wait_ms&quot;: {
+    &quot;unit&quot;: &quot;ms&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;dropped_frames&quot;: {
+    &quot;unit&quot;: &quot;frames&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;anr&quot;: {
+    &quot;unit&quot;: &quot;count&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;java_mb&quot;: {
+    &quot;unit&quot;: &quot;MiB&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;native_mb&quot;: {
+    &quot;unit&quot;: &quot;MiB&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;peak_memory_mb&quot;: {
+    &quot;unit&quot;: &quot;MiB&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;kernel_io_wait_max_ms&quot;: {
+    &quot;unit&quot;: &quot;ms&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;unclassified_sleep_max_ms&quot;: {
+    &quot;unit&quot;: &quot;ms&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;dropped_display_frames&quot;: {
+    &quot;unit&quot;: &quot;frames&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;main_lock_wait_max_ms&quot;: {
+    &quot;unit&quot;: &quot;ms&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;main_io_wait_max_ms&quot;: {
+    &quot;unit&quot;: &quot;ms&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;dropped_surface_frames&quot;: {
+    &quot;unit&quot;: &quot;frames&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;main_wakeup_median_ms&quot;: {
+    &quot;unit&quot;: &quot;ms&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;main_wakeup_max_ms&quot;: {
+    &quot;unit&quot;: &quot;ms&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;rendered_frames&quot;: {
+    &quot;unit&quot;: &quot;frames&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;janky_frames&quot;: {
+    &quot;unit&quot;: &quot;frames&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;jank_pct&quot;: {
+    &quot;unit&quot;: &quot;%&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;pss_mib&quot;: {
+    &quot;unit&quot;: &quot;MiB&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;rss_mib&quot;: {
+    &quot;unit&quot;: &quot;MiB&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;gc_ms&quot;: {
+    &quot;unit&quot;: &quot;ms&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;cpu_pct&quot;: {
+    &quot;unit&quot;: &quot;%&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;threads&quot;: {
+    &quot;unit&quot;: &quot;count&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;fds&quot;: {
+    &quot;unit&quot;: &quot;count&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;ui_pass_pct&quot;: {
+    &quot;unit&quot;: &quot;%&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  },
+  &quot;crashes&quot;: {
+    &quot;unit&quot;: &quot;count&quot;,
+    &quot;samples&quot;: [],
+    &quot;n&quot;: 0,
+    &quot;condition&quot;: &quot;successful rounds with available finite measurements&quot;,
+    &quot;statistic&quot;: &quot;median and min/max&quot;,
+    &quot;median&quot;: null,
+    &quot;range&quot;: null
+  }
+}</pre><pre>[]</pre></details><details><summary>分享内容预览</summary><pre>{
+  &quot;schema_version&quot;: 2,
+  &quot;session&quot;: {
+    &quot;session_id&quot;: &quot;77662cc0f035&quot;,
+    &quot;package&quot;: &quot;com.example.reconbridge.fixture&quot;,
+    &quot;created_at&quot;: 1798640975664,
+    &quot;updated_at&quot;: 1798640975665,
+    &quot;note&quot;: &quot;[redacted]&quot;,
+    &quot;artifacts&quot;: {
+      &quot;package_dir&quot;: &quot;F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\com.example.reconbridge.fixture&quot;,
+      &quot;apks&quot;: [
+        &quot;F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\com.example.reconbridge.fixture\\apk\\base.apk&quot;
+      ],
+      &quot;libs&quot;: [],
+      &quot;jadx_dirs&quot;: [],
+      &quot;hermes_dirs&quot;: []
+    },
+    &quot;primary_apk&quot;: &quot;F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\com.example.reconbridge.fixture\\apk\\base.apk&quot;,
+    &quot;event_cursor&quot;: 0,
+    &quot;temporary_hooks&quot;: [],
+    &quot;discoveries&quot;: [],
+    &quot;evidence_graph&quot;: {
+      &quot;nodes&quot;: {},
+      &quot;edges&quot;: []
+    },
+    &quot;device_id&quot;: &quot;DEV-A&quot;,
+    &quot;case_id&quot;: &quot;RPT-01&quot;,
+    &quot;script&quot;: &quot;regression-batch-01&quot;
+  },
+  &quot;toolchain&quot;: {
+    &quot;jadx&quot;: &quot;F:\\Desktop\\project\\CS\\逆向模块\\pc\\tools\\jadx\\bin\\jadx.bat&quot;,
+    &quot;androguard&quot;: null,
+    &quot;ghidra_headless&quot;: null,
+    &quot;ghidra_jdk21&quot;: null,
+    &quot;system_java&quot;: &quot;D:\\Java\\jdk21.0.13_1\\bin\\java.EXE&quot;,
+    &quot;adb&quot;: null,
+    &quot;hermes_hbctool&quot;: null,
+    &quot;apkanalyzer&quot;: &quot;D:\\Android\\Sdk\\cmdline-tools\\latest\\bin\\apkanalyzer.BAT&quot;,
+    &quot;uiautomator&quot;: &quot;device probe required; use android_tool_status(probe_device=True)&quot;,
+    &quot;perfetto&quot;: &quot;device probe required; use android_tool_status(probe_device=True)&quot;,
+    &quot;resource_limits&quot;: {
+      &quot;max_parallel&quot;: 1,
+      &quot;log_tail_kb&quot;: 200,
+      &quot;jadx_memory_mb&quot;: 4096,
+      &quot;ghidra_memory_mb&quot;: 4096,
+      &quot;dexkit_memory_mb&quot;: 4096,
+      &quot;hermes_memory_mb&quot;: 4096
+    },
+    &quot;hints&quot;: {
+      &quot;jadx&quot;: null,
+      &quot;ghidra&quot;: &quot;缺 Ghidra：解压到 pc/tools/ghidra_*&quot;,
+      &quot;dexkit&quot;: &quot;缺 androguard：pip install androguard&quot;
+    }
+  },
+  &quot;artifacts&quot;: [],
+  &quot;omissions&quot;: [],
+  &quot;complete&quot;: null,
+  &quot;scope&quot;: &quot;offline stored evidence; not a fresh device diagnosis&quot;,
+  &quot;upstream_loss&quot;: &quot;unknown&quot;,
+  &quot;redaction&quot;: &quot;structured secrets and captured payload fields removed; raw XML/screenshots/traces/APKs excluded; free text may still contain identifying information&quot;,
+  &quot;analyst_fields&quot;: [
+    &quot;case_id&quot;,
+    &quot;device_id&quot;,
+    &quot;script&quot;
+  ],
+  &quot;events&quot;: [],
+  &quot;gaps&quot;: [],
+  &quot;windows&quot;: [
+    {
+      &quot;session_id&quot;: &quot;77662cc0f035&quot;,
+      &quot;package&quot;: &quot;com.example.reconbridge.fixture&quot;,
+      &quot;path&quot;: &quot;F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\.investigations\\77662cc0f035.events\\860126ad286db539.jsonl&quot;,
+      &quot;start_seq&quot;: 0,
+      &quot;stream_id&quot;: &quot;1334388188135-3906642067&quot;,
+      &quot;count&quot;: 0,
+      &quot;complete&quot;: true,
+      &quot;scope&quot;: &quot;daemon_ingress&quot;,
+      &quot;upstream_loss&quot;: &quot;unknown&quot;,
+      &quot;issues&quot;: [],
+      &quot;session_bytes&quot;: null,
+      &quot;prior_bytes&quot;: 0,
+      &quot;duration_ms&quot;: 1047,
+      &quot;attachment_bytes&quot;: 0,
+      &quot;retention_days&quot;: null,
+      &quot;max_events&quot;: 50,
+      &quot;end_seq&quot;: 0,
+      &quot;ok&quot;: true
+    }
+  ],
+  &quot;attachment_bytes&quot;: 547,
+  &quot;bundle_verified_files&quot;: 4,
+  &quot;conclusions&quot;: []
+}</pre></details></body></html>

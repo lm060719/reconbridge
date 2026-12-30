@@ -1,0 +1,23 @@
+{
+  "timestamp": "2026-12-30T22:29:39+08:00",
+  "session_id": "77662cc0f035",
+  "export_offline": {
+    "ok": true,
+    "session_id": "77662cc0f035",
+    "report_json": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\.investigations\\77662cc0f035.reports\\bb604cea4fc35435056826d5\\234550eb5c116b9d\\report.json",
+    "report_html": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\.investigations\\77662cc0f035.reports\\bb604cea4fc35435056826d5\\234550eb5c116b9d\\report.html",
+    "support_bundle": "F:\\Desktop\\project\\CS\\逆向模块\\pc\\work\\.investigations\\77662cc0f035.reports\\bb604cea4fc35435056826d5\\234550eb5c116b9d\\support-bundle.zip",
+    "sha256": "7e5de105e57f931adef9c021b404820e94d78d5c8f76a271d114baba7c0af176",
+    "omissions": [],
+    "uploaded": false,
+    "complete": null
+  },
+  "zip_entries": [
+    "events/860126ad286db539.json",
+    "events/860126ad286db539.jsonl",
+    "report.json",
+    "report.html",
+    "manifest.json"
+  ],
+  "manifest_verified_files": 4
+}

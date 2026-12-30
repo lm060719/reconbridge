@@ -1,0 +1,12 @@
+{
+  "timestamp": "2026-12-30T22:20:53+08:00",
+  "pid": 12761,
+  "void_delta": 5,
+  "void_ret_reject_cfg": {
+    "config_revision": 10,
+    "error": "cannot replace a void return",
+    "retained_previous_config": true,
+    "status": "failed"
+  },
+  "cpp_exception_unwind": "FAIL on Environment A (ZygiskNext ARM64): throwing std::runtime_error across hooked rb_throw_cpp aborts with SIGABRT (terminating due to uncaught exception) at frame #07 <anonymous> because ZygiskNext hides the injected .so from dl_iterate_phdr so libunwind cannot locate .eh_frame for rb_native_call."
+}

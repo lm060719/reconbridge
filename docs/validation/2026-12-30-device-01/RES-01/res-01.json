@@ -1,0 +1,141 @@
+{
+  "timestamp": "2026-12-30T22:27:42+08:00",
+  "instance_changed": true,
+  "stages": [
+    {
+      "stage": "idle",
+      "ts": "2026-12-30T22:27:35+08:00",
+      "health": {
+        "capabilities": {
+          "event_integrity": 1,
+          "jni_exports": 1,
+          "jni_mappings": 3,
+          "jni_observer": 2,
+          "resource_status": 1
+        },
+        "module_version": "M5.8",
+        "name": "ReconBridge",
+        "pid": 25236,
+        "protocol_version": 1,
+        "resources": {
+          "cpu_us": 72536,
+          "rss_bytes": 5464064,
+          "threads": 31
+        },
+        "service_instance_id": "25236-1239259362234",
+        "status": "ok",
+        "uptime_sec": 91,
+        "version": "M1.0"
+      },
+      "proc_verify": "VmRSS:\t    5336 kB\nThreads:\t31\n9\n477760\t/data/adb/reconbridge"
+    },
+    {
+      "stage": "burst",
+      "ts": "2026-12-30T22:27:36+08:00",
+      "health": {
+        "capabilities": {
+          "event_integrity": 1,
+          "jni_exports": 1,
+          "jni_mappings": 3,
+          "jni_observer": 2,
+          "resource_status": 1
+        },
+        "module_version": "M5.8",
+        "name": "ReconBridge",
+        "pid": 25236,
+        "protocol_version": 1,
+        "resources": {
+          "cpu_us": 81286,
+          "rss_bytes": 5464064,
+          "threads": 31
+        },
+        "service_instance_id": "25236-1239259362234",
+        "status": "ok",
+        "uptime_sec": 92,
+        "version": "M1.0"
+      },
+      "proc_verify": "VmRSS:\t    5336 kB\nThreads:\t31\n9\n477760\t/data/adb/reconbridge"
+    },
+    {
+      "stage": "capturing",
+      "ts": "2026-12-30T22:27:38+08:00",
+      "health": {
+        "capabilities": {
+          "event_integrity": 1,
+          "jni_exports": 1,
+          "jni_mappings": 3,
+          "jni_observer": 2,
+          "resource_status": 1
+        },
+        "module_version": "M5.8",
+        "name": "ReconBridge",
+        "pid": 25236,
+        "protocol_version": 1,
+        "resources": {
+          "cpu_us": 88277,
+          "rss_bytes": 5464064,
+          "threads": 31
+        },
+        "service_instance_id": "25236-1239259362234",
+        "status": "ok",
+        "uptime_sec": 94,
+        "version": "M1.0"
+      },
+      "proc_verify": "VmRSS:\t    5336 kB\nThreads:\t31\n9\n477760\t/data/adb/reconbridge"
+    },
+    {
+      "stage": "after_restart",
+      "ts": "2026-12-30T22:27:42+08:00",
+      "health": {
+        "capabilities": {
+          "event_integrity": 1,
+          "jni_exports": 1,
+          "jni_mappings": 3,
+          "jni_observer": 2,
+          "resource_status": 1
+        },
+        "module_version": "M5.8",
+        "name": "ReconBridge",
+        "pid": 30235,
+        "protocol_version": 1,
+        "resources": {
+          "cpu_us": 16670,
+          "rss_bytes": 5459968,
+          "threads": 31
+        },
+        "service_instance_id": "30235-1334388244750",
+        "status": "ok",
+        "uptime_sec": 2,
+        "version": "M1.0"
+      },
+      "proc_verify": "VmRSS:\t    5388 kB\nThreads:\t31\n9\n477760\t/data/adb/reconbridge"
+    },
+    {
+      "stage": "post_stop_idle",
+      "ts": "2026-12-30T22:27:42+08:00",
+      "health": {
+        "capabilities": {
+          "event_integrity": 1,
+          "jni_exports": 1,
+          "jni_mappings": 3,
+          "jni_observer": 2,
+          "resource_status": 1
+        },
+        "module_version": "M5.8",
+        "name": "ReconBridge",
+        "pid": 30235,
+        "protocol_version": 1,
+        "resources": {
+          "cpu_us": 17186,
+          "rss_bytes": 5529600,
+          "threads": 31
+        },
+        "service_instance_id": "30235-1334388244750",
+        "status": "ok",
+        "uptime_sec": 2,
+        "version": "M1.0"
+      },
+      "proc_verify": "VmRSS:\t    5420 kB\nThreads:\t31\n9\n477760\t/data/adb/reconbridge"
+    }
+  ]
+}

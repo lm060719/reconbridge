@@ -26,6 +26,13 @@
 
 ## 快速开始
 
+### Windows 版本与真机验证
+
+| 获取方式 | PC 功能 | 已验证的范围 |
+| --- | --- | --- |
+| 一键安装 · [正式版 v1.4.0](https://github.com/lm060719/reconbridge/releases/tag/v1.4.0) | Windows EXE 提供 79 个 MCP 工具。UI 快照、回放、离线报告和 Wi-Fi 监听诊断需使用下方开发版。 | 已核对发布 ZIP 的 SHA-256，解压启动后通过 MCP 查询了工具清单。M1–M5 的既有真机记录使用 Xiaomi SM8750 / Android 16。 |
+| 当前工作树 · 1.4.1 待发布 | 支持 UI 采集重试、Wi-Fi 监听诊断、故障包附件边界检查和 Windows SDK 路径修复。离线异步报告可保留缺少入队证据的未解析任务。可从源码运行[五分钟 UI 示例](examples/ui-demo/README.md)。 | Android 17 / 25019PNF3C，设备模块 M5.8、Tracer 1.2.0。UI、报告和监听诊断已用源码及此前的 Windows 专项 EXE 验证。附件、SDK 和异步报告修复已用 Windows 源码验证。1.4.0.5 的安装器已用正式版和归档候选 ZIP 验证升级、回滚和卸载。最终交付 ZIP 仍待复验。 |
+
 ### PC 端（一键装 MCP 工具）
 
 支持两种 AI 客户端：**Claude Code**（写 `~/.claude.json`）与 **ChatGPT Codex**（写 `~/.codex/config.toml`）。默认 `both`＝**自动探测**：只注册进「已安装」的客户端（Claude 看 `~/.claude.json`/`~/.claude/`，Codex 看 `~/.codex/`），没装的那个自动跳过、不建目录；**两个都没检测到就只装工具本体、不写任何配置**（等你装好客户端再重跑注册，或用 `--target` 强制写入）。另需 `adb`（Android platform-tools，连真机用）。
@@ -64,6 +71,8 @@ reconbridge-mcp --serve            # 一键安装会把它加进 PATH——装�
 网页里选 adb / wifi、一键连接、看 daemon 状态与只读监控（活动 hook / 近期事件流 / 落盘 dumps），省去命令行设环境变量、手抄 token。仅绑 `127.0.0.1`（本机）。`--port N` 改端口、`--no-open` 不自动开浏览器。
 
 **adb 还是 wifi？监听地址的坑**
+
+在 1.4.0.2 开发版的 PC 控制台选择 Wi-Fi 时，若手机仍通过 ADB 在线，可直接看到该机的配置地址、端口和实际监听地址。当前端口只监听回环地址时，按提示修改手机 WebUI 的「网络设置」，再点「通过 ADB 重新检查」。多台手机在线时，先在 ADB 面板选定要检查的设备。
 
 - **adb（USB，默认）**：自动读 token、建 USB 隧道，免配置、最安全（daemon 只绑本机回环）。代价：连接时会把设备端监听地址**钉成 `127.0.0.1`**（配合隧道），且要给 adb shell root。
 - **wifi（局域网直连）**：需要设备端 daemon 绑到**局域网 IP**。在**手机 WebUI「网络设置」→「监听地址」**填 `auto`（自动绑 `wlan0` 局域网 IP）保存，或设备上 `rbctl setbind auto`；然后用 `http://<手机IP>:<端口>` + token 连（IP / 端口 / token 都在手机 WebUI 显示）。

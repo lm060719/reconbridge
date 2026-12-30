@@ -1,0 +1,86 @@
+{
+  "platform": "Windows",
+  "sdk_cli_revision": "13.0",
+  "sdk_archive_sha1": "938b82035c25633e822bd4e048033a6b7816d3a8",
+  "apk_checks": {
+    "demo": {
+      "apk_sha256": "1559fe7444c042799a9b3bd31f2b36f6df183927cd5e5069d70304c776446190",
+      "sections": {
+        "summary": {
+          "matched": true,
+          "sdk_with_spaces_matched": true,
+          "output_bytes_utf8": 38,
+          "normalized_sha256": "80dbc65b36c022d5289b6c7e1189d4ea368275052168331e8a2f8c31fb8a569a"
+        },
+        "manifest": {
+          "matched": true,
+          "sdk_with_spaces_matched": true,
+          "output_bytes_utf8": 1140,
+          "normalized_sha256": "c6a828116e4be3ac86ceb52dccffcf6020f75b6ae46cd0f53ff08dc0ccc98703"
+        },
+        "permissions": {
+          "matched": true,
+          "sdk_with_spaces_matched": true,
+          "output_bytes_utf8": 0,
+          "normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "files": {
+          "matched": true,
+          "sdk_with_spaces_matched": true,
+          "output_bytes_utf8": 278,
+          "normalized_sha256": "ec42b9f32fd6136e8db41dce9e38171aa29e29ec1aa9f82abeffb9bb20bfbdae"
+        }
+      }
+    },
+    "tracer": {
+      "apk_sha256": "42be670fbf6df6ebc539596f98316e28ece1e474d90a07d682eac9340c38ce98",
+      "sections": {
+        "summary": {
+          "matched": true,
+          "sdk_with_spaces_matched": true,
+          "output_bytes_utf8": 30,
+          "normalized_sha256": "c113df906f7cabe56a62dea7a9bbfc8912468af1f41699a1539da5f0a86285b6"
+        },
+        "manifest": {
+          "matched": true,
+          "sdk_with_spaces_matched": true,
+          "output_bytes_utf8": 1217,
+          "normalized_sha256": "0cc8f78501e01c5f0cd19048085ff38ef8fa4263e30d77876006a92d611e288a"
+        },
+        "permissions": {
+          "matched": true,
+          "sdk_with_spaces_matched": true,
+          "output_bytes_utf8": 0,
+          "normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "files": {
+          "matched": true,
+          "sdk_with_spaces_matched": true,
+          "output_bytes_utf8": 1236,
+          "normalized_sha256": "a0bdedf51dd1569d93bd52a64f7e3e83768b1d0a184f0bdb0156fc033b26e229"
+        }
+      }
+    }
+  },
+  "missing_tool": {
+    "ok": false,
+    "error": "apkanalyzer missing",
+    "hint": "Install Android SDK command-line tools or set RECONBRIDGE_APKANALYZER"
+  },
+  "comparison": "Direct SDK CLI on byte-identical ASCII-named reference APKs versus the PC tool on Chinese filenames containing spaces; normalized line endings, omitted JVM option banner.",
+  "damaged_apk": {
+    "exit_code": 1,
+    "scope": "bounded log tail, may be truncated"
+  },
+  "sdk_root_with_spaces": {
+    "wrapper_exit_code": 0,
+    "google_launcher_exit_code": 1,
+    "observed": "Original 13.0 BAT fails with spaces in its own directory. ReconBridge invoked the same SDK Java entry point; verified against the stock BAT in a path without spaces."
+  },
+  "output_tail": {
+    "full_bytes": 55862,
+    "returned_bytes": 16384,
+    "exact_suffix_verified": true,
+    "scope": "bounded log tail, may be truncated"
+  }
+}

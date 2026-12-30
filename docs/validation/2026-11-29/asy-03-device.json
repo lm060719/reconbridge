@@ -1,0 +1,62 @@
+{
+  "case": "ASY-03",
+  "model": "25019PNF3C",
+  "android": "17",
+  "fixture_apk_sha256": "84a4584613b19ee0e887b2db290b55d96b10e3fd7077f9d665c2e54a737d693e",
+  "tracker_source_sha256": "076d45d151ab3482c6c3b5b79f689c2b936c4cd4ac415188d07879754d12557f",
+  "source": "Self-instrumented fixture using Tracer task tracking directly",
+  "measurements": {
+    "heap_start_bytes": 2359096,
+    "submitted": 2049,
+    "evicted": 1,
+    "oldest": {
+      "status": "unmatched",
+      "namespace": "capacity",
+      "evicted_total": 1
+    },
+    "second_oldest": {
+      "status": "matched",
+      "namespace": "capacity",
+      "task_id": "fc1f81dd-c6ae-4d35-9611-a1168cab2ed2",
+      "enqueue_span_id": "1",
+      "evicted_total": 1
+    },
+    "newest": {
+      "status": "matched",
+      "namespace": "capacity",
+      "task_id": "f2fe141b-1ead-4448-bbcf-e21666ee713b",
+      "enqueue_span_id": "2048",
+      "evicted_total": 1
+    },
+    "heap_after_capacity_bytes": 5391768,
+    "weak_reference_enqueued": true,
+    "gc_requests": 1,
+    "retained_control": {
+      "status": "matched",
+      "namespace": "weak",
+      "task_id": "cdd9bfab-fa51-42a6-a9ba-cf077dab581d",
+      "enqueue_span_id": "retained",
+      "evicted_total": 0
+    },
+    "wrapper": {
+      "status": "unmatched",
+      "namespace": "wrapped",
+      "evicted_total": 0
+    },
+    "original": {
+      "status": "matched",
+      "namespace": "wrapped",
+      "task_id": "0ed0e322-81d9-47dd-879d-70b0ea19c402",
+      "enqueue_span_id": "original",
+      "evicted_total": 0
+    },
+    "delay_ms": 61000,
+    "expired": {
+      "status": "unmatched",
+      "namespace": "ttl",
+      "evicted_total": 0
+    },
+    "runnable_calls": 2,
+    "heap_end_bytes": 2417928
+  }
+}

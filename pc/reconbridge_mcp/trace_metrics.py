@@ -66,9 +66,9 @@ def read_schedule(bundle, pid, emit, issues):
     if clock in (1, 3):
         clock_key += f"_cpu{cpu}"
 
-    def record(timestamp, kind):
+    def record(timestamp, kind, **details):
         emit(timestamp, clock_key, kind, tid=pid, cpu=cpu, trace_type="scheduler",
-             comparable=clock not in (1, 3))
+             comparable=clock not in (1, 3), **details)
 
     for row in bundle.event:
         if not row.HasField("timestamp"):
@@ -80,7 +80,13 @@ def read_schedule(bundle, pid, emit, issues):
             if switch.next_pid == pid:
                 record(row.timestamp, "switch_in")
             elif switch.prev_pid == pid:
-                record(row.timestamp, "switch_out")
+                record(row.timestamp, "switch_out",
+                       prev_state=switch.prev_state if switch.HasField("prev_state") else None)
+        elif row.HasField("sched_blocked_reason") and row.sched_blocked_reason.pid == pid:
+            reason = row.sched_blocked_reason
+            if reason.HasField("io_wait"):
+                emit(row.timestamp, clock_key, "blocked_reason", tid=pid, cpu=cpu,
+                     trace_type="blocked_reason", io_wait=bool(reason.io_wait))
         elif row.HasField("sched_process_exit") and row.sched_process_exit.pid == pid:
             record(row.timestamp, "exit")
     if bundle.HasField("compact_sched"):
@@ -122,6 +128,28 @@ def _annotated_waits(events):
     for stack in stacks.values():
         invalid.update(names[e["kind"]] for e in stack if e["kind"] in names)
     return pairs, invalid
+
+
+def _blocked_intervals(events):
+    """Require a sleep switch-out, one kernel reason and a subsequent waking event."""
+    start, reasons, intervals = None, [], []
+    for row in sorted((e for e in events if e.get("trace_type") in ("scheduler", "blocked_reason")),
+                      key=lambda e: e["timestamp"]):
+        kind = row["kind"]
+        if kind == "blocked_reason":
+            if start is not None:
+                reasons.append(row)
+            continue
+        if kind == "waking" and start is not None and row["timestamp"] > start["timestamp"]:
+            reason = reasons[0] if len(reasons) == 1 else None
+            io = bool(reason and reason["clock"] == start["clock"] and reason["io_wait"])
+            intervals.append({"ms": (row["timestamp"] - start["timestamp"]) / 1e6,
+                              "cause": "io_wait" if io else "unknown",
+                              "refs": [start["event_id"]] + ([reason["event_id"]] if io else [])
+                                      + [row["event_id"]]})
+        start = row if kind == "switch_out" and row.get("prev_state") in (1, 2) else None
+        reasons = []
+    return intervals
 
 
 def summarize(events, gaps):
@@ -187,6 +215,14 @@ def summarize(events, gaps):
         metrics["dropped_surface_frames"] = len(dropped)
         refs["dropped_surface_frames"] = dropped or list(dict.fromkeys([surfaces[0]["event_id"], surfaces[-1]["event_id"]]))
     if not wait_blocked:
+        blocked = _blocked_intervals(events)
+        if blocked:
+            summary["longest_sleep_intervals"] = sorted(blocked, key=lambda r: -r["ms"])[:5]
+            for cause, key in (("io_wait", "kernel_io_wait_max_ms"), ("unknown", "unclassified_sleep_max_ms")):
+                selected = [r for r in blocked if r["cause"] == cause]
+                if selected:
+                    peak = max(selected, key=lambda r: r["ms"])
+                    metrics[key], refs[key] = peak["ms"], peak["refs"]
         ordered_waits = sorted(waits, key=lambda w: w["ms"])
         summary["longest_wakeups"] = ordered_waits[-5:][::-1]
         middle = len(waits) // 2

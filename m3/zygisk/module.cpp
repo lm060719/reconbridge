@@ -522,6 +522,12 @@ extern "C" __attribute__((visibility("hidden"))) void rb_native_dispatch(uintptr
     auto& target = *reinterpret_cast<Target*>(context);
     // A thread delayed before entering the gateway may arrive after unhook.
     // Never call the freed engine trampoline or another slot owner's signature.
+    //
+    // Known boundary (RB-NATIVE-EXC-01): a hooked native function that raises a C++
+    // exception aborts the host. The target's throw and this gateway module link
+    // separate static libc++/libunwind runtimes, so the exception cannot be unwound or
+    // caught across the gateway even here. Hooking throwing native functions is out of
+    // scope; only noexcept / C-ABI scalar functions are supported.
     invoke_native_generation(g_live, target, *frame,
         [](const NativeSpec& spec, uint64_t revision, const std::array<long, 8>& args, long result) {
             build_and_send(spec, revision, args.data(), result);
@@ -612,76 +618,112 @@ public:
                 env->ReleaseStringUTFChars(args->nice_name, np);
             }
         }
+        if (g_package.empty()) return;
+
+        // preAppSpecialize 运行在已 fork 的子进程内、KernelSU 对非 root App 执行
+        // mount namespace umount 之前。此时 /system/lib64/libshadowhook.so 与
+        // libshadowhook_nothing.so 仍在挂载视图中：若此时就能连上守护进程并确认本包有
+        // hook 配置，直接在此完成 dlopen + sh_init，彻底规避 umount 后 ShadowHook
+        // linker init 找不到 libshadowhook_nothing.so 的问题；无配置 App 立即断开，
+        // 零 dlopen/内存开销。若 preAppSpecialize 阶段无法连上守护进程，保留 FD 回退给
+        // postAppSpecialize 处理。
+        int fd = connect_inject_socket();
+        if (fd >= 0) {
+            uint32_t plen = (uint32_t)g_package.size();
+            uint8_t has = 0;
+            bool ok = write_full(fd, &plen, 4) && write_full(fd, g_package.data(), plen) &&
+                      read_full(fd, &has, 1);
+            // 立即关闭 preAppSpecialize 中的探测 socket，避免跨 AppSpecialize 保持额外 FD
+            // 被 Zygote DetachDescriptors 关闭；postAppSpecialize 再建立正式控制/事件长连接。
+            close(fd);
+            if (ok && !has) {
+                pre_no_config_ = true;
+                return;
+            }
+            if (ok && has) {
+                pre_engine_ok_ = init_engine_now(/*use_preopened_fds=*/false);
+                return;
+            }
+        }
+
+#if defined(__aarch64__)
+        engine_fd_ = open("/system/lib64/libshadowhook.so", O_RDONLY | O_CLOEXEC);
+        nothing_fd_ = open("/system/lib64/libshadowhook_nothing.so", O_RDONLY | O_CLOEXEC);
+#elif defined(__x86_64__)
+        engine_fd_ = open("/system/lib64/libdobby.so", O_RDONLY | O_CLOEXEC);
+#endif
     }
 
     void postAppSpecialize(const AppSpecializeArgs*) override {
-        if (g_package.empty()) {
-            unload();
-            return;
-        }
-        int fd = connect_inject_socket();  // 直连守护进程，不走 Zygisk companion
-        if (fd < 0) {
-            unload();
-            return;
-        }
-        // 发包名
-        uint32_t plen = (uint32_t)g_package.size();
-        if (!write_full(fd, &plen, 4) || !write_full(fd, g_package.data(), plen)) {
-            close(fd);
-            unload();
-            return;
-        }
-        uint8_t has = 0;
-        if (!read_full(fd, &has, 1) || !has) {
-            close(fd);
-            unload();
-            return;
-        }
-        // 读配置 + shadowhook.so
-        uint32_t clen = 0;
-        if (!read_full(fd, &clen, 4) || clen == 0 || clen > (16u << 20)) {
-            close(fd);
-            unload();
-            return;
-        }
-        std::string cfg(clen, 0);
-        if (!read_full(fd, &cfg[0], clen)) {
-            close(fd);
+        if (g_package.empty() || pre_no_config_) {
+            close_preopened_fds();
             unload();
             return;
         }
 
+        int fd = pre_fd_;
+        std::string cfg = std::move(pre_cfg_);
+        pre_fd_ = -1;
+
+        if (fd < 0) {
+            fd = connect_inject_socket();  // 直连守护进程，不走 Zygisk companion
+            if (fd < 0) {
+                close_preopened_fds();
+                unload();
+                return;
+            }
+            // 发包名
+            uint32_t plen = (uint32_t)g_package.size();
+            if (!write_full(fd, &plen, 4) || !write_full(fd, g_package.data(), plen)) {
+                close(fd);
+                close_preopened_fds();
+                unload();
+                return;
+            }
+            uint8_t has = 0;
+            if (!read_full(fd, &has, 1) || !has) {
+                close(fd);
+                close_preopened_fds();
+                unload();
+                return;
+            }
+            // 读配置
+            uint32_t clen = 0;
+            if (!read_full(fd, &clen, 4) || clen == 0 || clen > (16u << 20)) {
+                close(fd);
+                close_preopened_fds();
+                unload();
+                return;
+            }
+            cfg.assign(clen, 0);
+            if (!read_full(fd, &cfg[0], clen)) {
+                close(fd);
+                close_preopened_fds();
+                unload();
+                return;
+            }
+        }
+
         g_evt_fd = fd;
-        // 从 /system/lib64 按名加载 hook 引擎（模块把它挂到系统库目录，处于默认命名空间；
-        // arm64=shadowhook 需同级 libshadowhook_nothing.so 供其 linker init dlopen；
-        // x86_64=Dobby，无此要求，直接 dlopen 即可）。
-#if defined(__aarch64__)
-        void* h = dlopen("libshadowhook.so", RTLD_NOW);
-        if (!h || !resolve_shadowhook(h)) {
-            const char* error = dlerror();
-            engine_failure("shadowhook", error ? error : "required engine symbol missing");
-            return;  // 已尝试连接，保持加载
+        if (!pre_engine_ok_) {
+            bool ok = init_engine_now(/*use_preopened_fds=*/true);
+            close_preopened_fds();
+            if (!ok) {
+                if (!pre_engine_error_.empty()) {
+                    engine_failure(pre_engine_name_.c_str(), pre_engine_error_.c_str(), pre_engine_code_);
+                }
+                return;  // 已尝试连接，保持加载
+            }
+        } else {
+            close_preopened_fds();
         }
-        int rc = sh_init(SHADOWHOOK_MODE_UNIQUE, false);
-        if (rc != 0) {
-            engine_failure("shadowhook", sh_to_errmsg ? sh_to_errmsg(rc) : "initialization failed", rc);
-            return;
-        }
-#elif defined(__x86_64__)
-        void* h = dlopen("libdobby.so", RTLD_NOW);
-        if (!h || !resolve_dobby(h)) {
-            const char* error = dlerror();
-            engine_failure("dobby", error ? error : "required engine symbol missing");
-            return;  // 已尝试连接，保持加载
-        }
-#endif
 #if defined(__aarch64__)
         g_native_status.engine({{"name", "shadowhook"}, {"status", "ready"},
                                 {"symbol_resolution", "loader_snapshot_poll"}});
 #elif defined(__x86_64__)
         g_native_status.engine({{"name", "dobby"}, {"status", "ready"}});
 #endif
-        LOGI("为 %s 注入 hook（配置 %u 字节）", g_package.c_str(), clen);
+        LOGI("为 %s 注入 hook（配置 %u 字节）", g_package.c_str(), (unsigned)cfg.size());
         initialize_native_loader();
         apply_hooks(cfg, env);
         start_native_control(fd);
@@ -691,6 +733,70 @@ public:
 private:
     Api* api = nullptr;
     JNIEnv* env = nullptr;
+    int engine_fd_ = -1;
+    int nothing_fd_ = -1;
+    int pre_fd_ = -1;
+    std::string pre_cfg_;
+    bool pre_no_config_ = false;
+    bool pre_engine_ok_ = false;
+    std::string pre_engine_name_;
+    std::string pre_engine_error_;
+    int pre_engine_code_ = -1;
+
+    bool init_engine_now(bool use_preopened_fds) {
+#if defined(__aarch64__)
+        pre_engine_name_ = "shadowhook";
+        void* h = dlopen("libshadowhook.so", RTLD_NOW);
+        if (!h && use_preopened_fds && engine_fd_ >= 0) {
+            if (nothing_fd_ >= 0) {
+                android_dlextinfo ext_nothing{};
+                ext_nothing.flags = ANDROID_DLEXT_USE_LIBRARY_FD;
+                ext_nothing.library_fd = nothing_fd_;
+                (void)android_dlopen_ext("libshadowhook_nothing.so", RTLD_NOW | RTLD_GLOBAL, &ext_nothing);
+            }
+            android_dlextinfo ext_engine{};
+            ext_engine.flags = ANDROID_DLEXT_USE_LIBRARY_FD;
+            ext_engine.library_fd = engine_fd_;
+            h = android_dlopen_ext("libshadowhook.so", RTLD_NOW, &ext_engine);
+        }
+        if (!h || !resolve_shadowhook(h)) {
+            const char* error = dlerror();
+            pre_engine_error_ = error ? error : "required engine symbol missing";
+            pre_engine_code_ = -1;
+            return false;
+        }
+        int rc = sh_init(SHADOWHOOK_MODE_UNIQUE, false);
+        if (rc != 0) {
+            pre_engine_error_ = sh_to_errmsg ? sh_to_errmsg(rc) : "initialization failed";
+            pre_engine_code_ = rc;
+            return false;
+        }
+        return true;
+#elif defined(__x86_64__)
+        pre_engine_name_ = "dobby";
+        void* h = dlopen("libdobby.so", RTLD_NOW);
+        if (!h && use_preopened_fds && engine_fd_ >= 0) {
+            android_dlextinfo ext_engine{};
+            ext_engine.flags = ANDROID_DLEXT_USE_LIBRARY_FD;
+            ext_engine.library_fd = engine_fd_;
+            h = android_dlopen_ext("libdobby.so", RTLD_NOW, &ext_engine);
+        }
+        if (!h || !resolve_dobby(h)) {
+            const char* error = dlerror();
+            pre_engine_error_ = error ? error : "required engine symbol missing";
+            pre_engine_code_ = -1;
+            return false;
+        }
+        return true;
+#else
+        return false;
+#endif
+    }
+
+    void close_preopened_fds() {
+        if (engine_fd_ >= 0) { close(engine_fd_); engine_fd_ = -1; }
+        if (nothing_fd_ >= 0) { close(nothing_fd_); nothing_fd_ = -1; }
+    }
 
     void unload() {
         // 无 hook：卸载本模块，省内存、更隐蔽

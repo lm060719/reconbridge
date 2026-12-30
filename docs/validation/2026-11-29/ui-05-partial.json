@@ -1,0 +1,32 @@
+{
+  "available": {
+    "artifact_id": "1fa28a0e7a8be895",
+    "prior_clicks": 0,
+    "final_clicks": 1,
+    "input_sent": true,
+    "event_file_sha256": "1bbb440ce55afea46f9b4fa74390e92cfe35f563e5994eddd8f637990dca0ab0",
+    "matched_events": 0,
+    "association": "capture window only, not causal proof",
+    "integrity": {
+      "supported": true,
+      "complete": true,
+      "cursor_reset": false,
+      "truncated": false,
+      "lost_before_cursor": 0,
+      "limit_truncated": false,
+      "scope": "daemon_ingress",
+      "upstream_loss": "unknown"
+    }
+  },
+  "unavailable": {
+    "artifact_id": "bd9a37f69ec33535",
+    "prior_clicks": 0,
+    "final_clicks": 1,
+    "input_sent": true,
+    "event_capture_error_present": true,
+    "event_file_created": false,
+    "method": "PC test process used a reserved, non-listening loopback HTTP port. The same ADB device remained online."
+  },
+  "session_id": "de774e6b4488",
+  "scope": "Step receipts and HTTP failure with live ADB. Known and delayed Java/native event attribution still pending."
+}

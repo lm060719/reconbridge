@@ -1,0 +1,37 @@
+{
+  "timestamp": "2026-12-30T22:27:19+08:00",
+  "tool_status": {
+    "apkanalyzer": "D:\\Android\\Sdk\\cmdline-tools\\latest\\bin\\apkanalyzer.BAT",
+    "adb": "D:\\Android\\Sdk\\platform-tools\\adb.EXE",
+    "device_probed": true,
+    "uiautomator": "/system/bin/uiautomator",
+    "perfetto": "/system/bin/perfetto"
+  },
+  "sections": {
+    "summary": {
+      "ok": true,
+      "bytes": 258
+    },
+    "manifest": {
+      "ok": true,
+      "bytes": 1423
+    },
+    "permissions": {
+      "ok": true,
+      "bytes": 248
+    },
+    "files": {
+      "ok": true,
+      "bytes": 692
+    }
+  },
+  "corrupt_apk": {
+    "ok": false,
+    "section": "summary",
+    "output_tail": "Picked up JAVA_TOOL_OPTIONS: -Xmx537m\n\r\nERROR: Provider \"jar\" not found\r\n",
+    "output_scope": "bounded log tail, may be truncated",
+    "exit_code": 1,
+    "timed_out": false,
+    "memory_limit_enforced": true
+  }
+}

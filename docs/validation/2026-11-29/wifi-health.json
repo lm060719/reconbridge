@@ -1,0 +1,19 @@
+{
+  "transport": "wifi",
+  "adb_forward_used_for_http": false,
+  "bind_before": "127.0.0.1",
+  "bind_during": "auto",
+  "listener_during": "wlan0 IPv4:9752",
+  "unauthenticated_health_http": 401,
+  "authenticated_health": "ok",
+  "daemon_version": "M1.0",
+  "restore_verified": {
+    "config_bytes_identical": true,
+    "listeners": [
+      "127.0.0.1:9752",
+      "127.0.0.1:9753"
+    ],
+    "lan_port_unreachable": true,
+    "temporary_filter_removed": true
+  }
+}

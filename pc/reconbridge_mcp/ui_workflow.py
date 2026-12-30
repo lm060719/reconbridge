@@ -42,23 +42,35 @@ def parse_hierarchy(data: bytes, package: str) -> dict:
             "target_node_count": len(target), "hierarchy_sha256": hashlib.sha256(canonical).hexdigest()}
 
 
-def snapshot(package: str, screenshot: bool = False) -> tuple[dict, bytes, bytes | None]:
-    validate_package(package)
+def _dump_hierarchy() -> bytes:
     remote = f"/data/local/tmp/rb-ui-{secrets.token_hex(8)}.xml"
-    started = int(time.time() * 1000)
     try:
         device.shell("uiautomator", "dump", "--compressed", remote, timeout=25)
-        xml = device.adb_bytes("exec-out", "cat", remote, max_bytes=4 * 1024 * 1024)
-        tree = parse_hierarchy(xml, package)
-        png = device.adb_bytes("exec-out", "screencap", "-p", max_bytes=24 * 1024 * 1024) if screenshot else None
-        if png is not None and not png.startswith(b"\x89PNG\r\n\x1a\n"):
-            raise ValueError("invalid screenshot output")
-        tree.update(capture_started_at=started, capture_finished_at=int(time.time() * 1000),
-                    atomic_snapshot=False, serial=device.client._serial)
-        return tree, xml, png
+        # Some devices report a successful dump without creating its output.
+        # adb shell keeps cat errors on stderr and preserves the exit status.
+        return device.shell("sh", "-c", 'if [ -e "$1" ]; then cat "$1"; fi',
+                            "sh", remote, max_bytes=4 * 1024 * 1024)
     finally:
         try: device.shell("rm", "-f", remote, timeout=10)
         except Exception: pass
+
+
+def snapshot(package: str, screenshot: bool = False) -> tuple[dict, bytes, bytes | None]:
+    validate_package(package)
+    started = int(time.time() * 1000)
+    for attempt in (1, 2):
+        xml = _dump_hierarchy()
+        if xml.strip():
+            break
+    else:
+        raise ValueError("UI Automator produced no hierarchy XML in 2 attempts")
+    tree = parse_hierarchy(xml, package)
+    png = device.adb_bytes("exec-out", "screencap", "-p", max_bytes=24 * 1024 * 1024) if screenshot else None
+    if png is not None and not png.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("invalid screenshot output")
+    tree.update(capture_started_at=started, capture_finished_at=int(time.time() * 1000),
+                hierarchy_attempts=attempt, atomic_snapshot=False, serial=device.client._serial)
+    return tree, xml, png
 
 
 def _main_instance(package: str) -> str:

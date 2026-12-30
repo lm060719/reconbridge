@@ -1,0 +1,9 @@
+{
+  "timestamp": "2026-12-30T22:17:28+08:00",
+  "pid": 7641,
+  "abi": "arm64-v8a",
+  "b8i": 2766,
+  "b8f": 1920.5,
+  "b8m": 1878,
+  "x86_64_stack_note": "N/A on Environment A (ARM64); requires Environment C (x86_64)"
+}

@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-12-30T22:32:01+08:00",
+  "nat_hooked": {
+    "pid": 8279,
+    "ok": true,
+    "result": 321
+  },
+  "nat_unhooked": {
+    "pid": 8279,
+    "ok": true,
+    "result": 10
+  },
+  "jni_reg": {
+    "pid": 8279,
+    "ok": true,
+    "rc": 0,
+    "call": 107
+  },
+  "jni_active_count": 1
+}
