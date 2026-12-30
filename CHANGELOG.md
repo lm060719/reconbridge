@@ -1,6 +1,34 @@
 # 变更日志
 
-## 1.4.1（待发布）
+## v1.5.0（2026-12-30）
+
+本版汇总自上一正式版 `v1.4.1`（`6684b4a`）以来的全部改动。设备模块版本由 `M5.8`（`versionCode=6`）升级至 `M5.9`（`versionCode=7`），PC Review SDK / Studio 正式发布 `1.1.0`，LSPosed Tracer 保持 `1.2.0`（无代码变更）。
+
+### 核心修复：Zygisk 与 KernelSU 兼容性
+- 修复 KernelSU 默认 `umount modules` 导致非 root 目标应用在 `postAppSpecialize` 中无法加载 `libshadowhook.so` / `sh_init()` 失败（错误码 12）的 P0 阻断缺陷：
+  - `module/sepolicy.rule` 新增 `allow zygote ksu unix_stream_socket connectto`。
+  - `m3/zygisk/module.cpp` 改为在 `preAppSpecialize`（挂载卸载前）探测配置并完成 `dlopen` 与 `sh_init()`，关闭临时探测 FD 后再由 `postAppSpecialize` 建立长连接；无配置应用保持零开销退出。
+  - 重新编译打包 `arm64-v8a` 与 `x86_64` 守护进程及 Zygisk 动态库（`ReconBridge-M5.9.zip`）。
+
+### PC Studio、Review SDK 1.1.0 与统一契约
+- 新增离线 Studio（`reconbridge-studio.pyz`）与交互式 Studio HTML 页面，支持多会话审阅、已校验归档导入、校准时间线、设备矩阵与兼容性矩阵。
+- 新增独立 Python 离线 Review SDK（`reconbridge_sdk-1.1.0-py3-none-any.whl`），提供 `Workspace` 工作区控制、按设备并发的批量任务、只读适配器与统一请求契约（API v1 / 报告 schema v2），并通过 `studio-contract.yml` 与 `scripts/check_sdk_contract.py` 验证 SDK / CLI / MCP / Studio 输出逐字节一致。
+- 新增 MCP 工具分层配置文件（Full 116 / Standard 34 / Lite 20）、持久化任务日志（Task Journal）、UI 回执边界恢复与有界服务资源监控（服务实例变更自动停止旧采样）。
+
+### 性能采样、轨迹解析与版本对比
+- 新增内存与性能采样队列持久化、工作流附件预算控制与视觉对比报告。
+- 新增 Android 帧统计（区分 Display / Surface 帧）、调度器延迟、锁等待与未标注 I/O 等待指标分析，以及 Zstandard 压缩轨迹解码。
+- 新增已解析 Gradle 依赖对照（结合 APK 原样组件哈希）与配对离线场景对比汇总。
+
+### 跨平台安装器、WebConsole 与真机体验
+- 修复 Linux/macOS 源码安装脚本 `install.sh` 的执行权限及 macOS 系统 Bash `${TARGET}` 变量解析问题。
+- 修复 Windows PowerShell 5.1 读取中文 `install.ps1` 的 UTF-8 解析问题并透传失败退出码。
+- Windows 在线安装器（`install-online.ps1`）先解压校验升级包、仅停止本目录进程，升级包缺失 EXE 时保留旧安装；卸载脚本（`uninstall.ps1`）在客户端注销失败时报错并保留程序文件。
+- PC WebConsole 切换到 Wi-Fi 时通过 ADB 诊断所选手机配置地址、端口与实际监听地址，并在仅监听回环时给出手机 WebUI 设置路径。
+- 修复 Android 真机偶发缺失 UI 层级 XML 时的采集错误：自动重试一次层级采集，保留输入回执并明确报告失败步骤。
+- 新增[五分钟真机 UI 示例](examples/ui-demo/README.md)、Android 异步关联测试夹具（`tests/android-async/`）、真机回归交接清单与 2026-11-29 / 2026-12-30 真机验收证据归档。
+
+## 1.4.1（2026-11-30）
 
 本版汇总自上一正式版 `v1.4.0`（`fa76624`）至 `e0d604c` 的 16 个提交。Tracer 源码版本由 1.0.1 更新至 1.2.0，设备模块源码中的版本标记由 M3.3 更新至 M5.8。[完整提交差异](https://github.com/lm060719/reconbridge/compare/v1.4.0...e0d604c18fb9fb2fb509883e5fc2b23953ff8cfa)
 
@@ -26,15 +54,6 @@
 
 - 增加 Windows、Linux、macOS 的 PC 侧回归，补充双架构构建、原生调用约定和库生命周期测试，并修复 Linux x86_64 测试夹具的编译问题。
 - 在本次汇总的末次代码提交 `e0d604c` 上，Windows 本地回归为 227 项通过、1 项手机端端到端测试跳过；两份 APK 的四类元数据输出均已与原生 Android SDK 对照。仓库另附 55 项真机验收清单，供逐项记录结果。
-
-## 工作树待合入的维护改动
-
-- 修复 Linux/macOS 源码安装脚本的执行权限，并修复 macOS 系统 Bash 在客户端注册前因变量解析出错而中止的问题。
-- 修复 Windows PowerShell 5.1 读取中文源码安装脚本时的解析错误。虚拟环境创建、依赖安装或注册失败时，脚本向调用方返回失败状态。
-- Windows 安装器先解压并检查升级包，只停止本安装目录的进程。升级包缺少 EXE 时保留旧安装；卸载时若客户端注销失败，则返回错误并保留程序文件。
-- PC 控制台切换到 Wi-Fi 时，通过 ADB 显示所选手机的配置地址、端口及当前监听地址。仅绑定回环地址时，给出手机 WebUI 的设置路径。
-- 修复 Android 真机偶发缺失 UI 层级 XML 时的采集错误。PC 端会重新采集一次层级，保留输入回执，并报告失败发生在哪一步。
-- 增加[五分钟真机 UI 示例](examples/ui-demo/README.md)，附 Android 17 实测结果。
 
 ## 2026-10-10：Native 物理撤钩与持续库生命周期
 

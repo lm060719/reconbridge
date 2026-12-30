@@ -26,7 +26,7 @@ A **general-purpose reverse-engineering backend** that runs on Android (KernelSU
 | Installation | PC features | Verified scope |
 | --- | --- | --- |
 | One-click installer · [v1.4.0 release](https://github.com/lm060719/reconbridge/releases/tag/v1.4.0) | The Windows EXE lists 79 MCP tools. UI snapshots, replay, offline reports and the Wi-Fi listener check require the development version below. | The extracted EXE started and returned its tool list over MCP. Its ZIP matched the release SHA-256. Earlier M1–M5 device checks used a Xiaomi SM8750 running Android 16. |
-| Current working tree · 1.4.1 pending release | Includes UI capture retries, Wi-Fi listener diagnostics, support bundle attachment checks and Windows SDK path fixes. Offline async reports retain unresolved tasks when enqueue evidence is missing. Run the [five-minute UI example (Chinese)](examples/ui-demo/README.md) from source. | UI, reports and listener diagnostics were tested from source and with an earlier Windows test EXE on a 25019PNF3C running Android 17, with module M5.8 and Tracer 1.2.0. Attachment, SDK and async report fixes were tested from source on Windows. The 1.4.0.5 installer passed upgrade, rollback and uninstall checks with the published and archived candidate ZIPs. The final delivery ZIP still needs verification. |
+| Current release · v1.5.0 | Full PC MCP profile provides 116 tools (plus Standard 34 / Lite 20 profiles), offline/interactive Studio, Review SDK 1.1.0, Workspace contracts, frame/scheduler/performance trace analysis, Gradle dependency comparison, UI capture retries, Wi-Fi listener diagnostics and hardened installers. | Verified on Android 17 / 25019PNF3C (ARM64, KernelSU + ZygiskNext + LSPosed) with module M5.9 (fixes KernelSU `umount modules` `libshadowhook.so` loading) and Tracer 1.2.0. See [2026-12-30 device validation log](docs/validation/2026-12-30-device-01/README.md). |
 
 ### PC side (one-click MCP tool install)
 
@@ -97,10 +97,10 @@ The device must be rooted (KernelSU) with ZygiskNext installed (required for M3/
 
 ```powershell
 ./build.ps1               # compile arm64-v8a with the NDK (requires Android NDK, see below)
-./pack.ps1                # package dist/ReconBridge-M5.8.zip
+./pack.ps1                # package dist/ReconBridge-M5.9.zip
 ```
 
-In KernelSU Manager → Modules → Install from local `dist/ReconBridge-M5.8.zip` → reboot.
+In KernelSU Manager → Modules → Install from local `dist/ReconBridge-M5.9.zip` → reboot.
 > The repo ships prebuilt artifacts (`module/bin`, `module/zygisk`, `module/system/lib64`); if you don't want to compile yourself, just run `./pack.ps1` to package, or use the zip from [Releases](../../releases).
 
 Once installed, just tell Claude Code "connect to my phone and check status" to begin. See the milestone docs below for details.
@@ -154,7 +154,7 @@ Downloads support HEAD, byte ranges, and ETag. The global MCP `X-Token` also wor
 | **M4** | Packer/anti-debug enhancements: general in-memory dex dump (`/dump_dex`) + anti-detection hook config templates | [`m4/README.md`](m4/README.md) |
 | **M5** | General-purpose Java trace & real-time tampering / Action Pipeline (LSPosed module) | [`m5/README.md`](m5/README.md) · protocol [`m5/JAVA_HOOK_PROTOCOL.md`](m5/JAVA_HOOK_PROTOCOL.md) |
 
-Build all artifacts: `./build.ps1` → `./pack.ps1` (generates `dist/ReconBridge-M5.8.zip`).
+Build all artifacts: `./build.ps1` → `./pack.ps1` (generates `dist/ReconBridge-M5.9.zip`).
 > Device-side note: on Windows, passing `/data/...` paths through adb requires `export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'` (Git Bash otherwise rewrites Unix paths).
 
 ---
@@ -206,16 +206,16 @@ Artifact: `module/bin/reconbridge_daemon` (AArch64 PIE ELF, ~900 KB, statically 
 
 ```powershell
 ./pack.ps1
-# generates dist/ReconBridge-M5.8.zip
+# generates dist/ReconBridge-M5.9.zip
 ```
 
 ### 3. Flash
 
-- KernelSU Manager → Modules → Install from local → select `ReconBridge-M5.8.zip` → **reboot**.
+- KernelSU Manager → Modules → Install from local → select `ReconBridge-M5.9.zip` → **reboot**.
 - Or via `adb`:
   ```
-  adb push dist/ReconBridge-M5.8.zip /data/local/tmp/
-  adb shell su -c "ksud module install /data/local/tmp/ReconBridge-M5.8.zip"
+  adb push dist/ReconBridge-M5.9.zip /data/local/tmp/
+  adb shell su -c "ksud module install /data/local/tmp/ReconBridge-M5.9.zip"
   adb reboot
   ```
 

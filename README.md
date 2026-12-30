@@ -31,7 +31,7 @@
 | 获取方式 | PC 功能 | 已验证的范围 |
 | --- | --- | --- |
 | 一键安装 · [正式版 v1.4.0](https://github.com/lm060719/reconbridge/releases/tag/v1.4.0) | Windows EXE 提供 79 个 MCP 工具。UI 快照、回放、离线报告和 Wi-Fi 监听诊断需使用下方开发版。 | 已核对发布 ZIP 的 SHA-256，解压启动后通过 MCP 查询了工具清单。M1–M5 的既有真机记录使用 Xiaomi SM8750 / Android 16。 |
-| 当前工作树 · 1.4.1 待发布 | 支持 UI 采集重试、Wi-Fi 监听诊断、故障包附件边界检查和 Windows SDK 路径修复。离线异步报告可保留缺少入队证据的未解析任务。可从源码运行[五分钟 UI 示例](examples/ui-demo/README.md)。 | Android 17 / 25019PNF3C，设备模块 M5.8、Tracer 1.2.0。UI、报告和监听诊断已用源码及此前的 Windows 专项 EXE 验证。附件、SDK 和异步报告修复已用 Windows 源码验证。1.4.0.5 的安装器已用正式版和归档候选 ZIP 验证升级、回滚和卸载。最终交付 ZIP 仍待复验。 |
+| 当前版本 · v1.5.0 | PC MCP 完整配置提供 116 个工具（另有 Standard 34 / Lite 20 分层配置），新增离线/交互式 Studio、Review SDK 1.1.0、Workspace 契约、性能/帧率/调度轨迹分析、Gradle 依赖对比、UI 采集重试、Wi-Fi 监听诊断与跨平台安装器加固。 | Android 17 / 25019PNF3C（ARM64，KernelSU + ZygiskNext + LSPosed），模块 M5.9（修复 `umount modules` 导致的 `libshadowhook.so` 加载失败）、Tracer 1.2.0。详见 [2026-12-30 真机验收记录](docs/validation/2026-12-30-device-01/README.md)。 |
 
 ### PC 端（一键装 MCP 工具）
 
@@ -104,10 +104,10 @@ cd reconbridge
 
 ```powershell
 ./build.ps1               # 用 NDK 编译 arm64-v8a（需 Android NDK，见下）
-./pack.ps1                # 打包 dist/ReconBridge-M5.8.zip
+./pack.ps1                # 打包 dist/ReconBridge-M5.9.zip
 ```
 
-在 KernelSU Manager → 模块 → 从本地安装 `dist/ReconBridge-M5.8.zip` → 重启。
+在 KernelSU Manager → 模块 → 从本地安装 `dist/ReconBridge-M5.9.zip` → 重启。
 > 仓库已内置预编译产物（`module/bin`、`module/zygisk`、`module/system/lib64`），若不想自己编译，直接 `./pack.ps1` 打包即可，或用 [Releases](../../releases) 里的 zip。
 
 跨平台从源码构建及校验：`python scripts/build_native.py --ndk <NDK目录>` →
@@ -165,7 +165,7 @@ curl -L -C - \
 | **M4** | 加固/反调试增强：通用内存 dex dump（`/dump_dex`）+ 反检测 hook 配置模板 | [`m4/README.md`](m4/README.md) |
 | **M5** | 通用 Java trace + 实时篡改与 Action Pipeline（LSPosed 模块） | [`m5/README.md`](m5/README.md) · 协议 [`m5/JAVA_HOOK_PROTOCOL.md`](m5/JAVA_HOOK_PROTOCOL.md) |
 
-构建全部产物：`./build.ps1` → `./pack.ps1`（生成 `dist/ReconBridge-M5.8.zip`）。
+构建全部产物：`./build.ps1` → `./pack.ps1`（生成 `dist/ReconBridge-M5.9.zip`）。
 > 设备端注意：Windows 经 adb 传 `/data/...` 路径需 `export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'`（Git Bash 否则会改写 Unix 路径）。
 
 ---
@@ -217,16 +217,16 @@ cmake --build build
 
 ```powershell
 ./pack.ps1
-# 生成 dist/ReconBridge-M5.8.zip
+# 生成 dist/ReconBridge-M5.9.zip
 ```
 
 ### 三、刷入
 
-- KernelSU Manager → 模块 → 从本地安装 → 选 `ReconBridge-M5.8.zip` → **重启**。
+- KernelSU Manager → 模块 → 从本地安装 → 选 `ReconBridge-M5.9.zip` → **重启**。
 - 或 `adb`：
   ```
-  adb push dist/ReconBridge-M5.8.zip /data/local/tmp/
-  adb shell su -c "ksud module install /data/local/tmp/ReconBridge-M5.8.zip"
+  adb push dist/ReconBridge-M5.9.zip /data/local/tmp/
+  adb shell su -c "ksud module install /data/local/tmp/ReconBridge-M5.9.zip"
   adb reboot
   ```
 

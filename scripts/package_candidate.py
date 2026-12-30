@@ -54,7 +54,7 @@ def build():
             raise RuntimeError("archive mismatch")
     payload = buffer.getvalue()
     sha = digest(payload)
-    dest = ROOT / "dist" / f"ReconBridge-Studio-{VERSION}-rc1-{sha[:12]}.zip"
+    dest = ROOT / "dist" / f"ReconBridge-Studio-{VERSION}-{sha[:12]}.zip"
     for path, data in ((dest, payload), (dest.with_suffix(".zip.sha256"), f"{sha}  {dest.name}\n".encode())):
         if not path.exists():
             with path.open("xb") as out:
