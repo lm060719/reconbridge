@@ -5,7 +5,7 @@ import json
 import hashlib
 import zipfile
 from pathlib import Path
-from .review import review, compare, migrate, METRICS, calibrated_timeline
+from .review import review, compare, migrate, METRICS, calibrated_timeline, compatibility_matrix, _matrix
 from . import dependencies, scenario_review
 
 
@@ -159,7 +159,7 @@ def render(report):
         page.append(f'<small>已核对归档清单中的 {esc(report["bundle_verified_files"])} 个文件</small>')
     if data.get("incidents"):
         page.append("<section>应用崩溃与 ANR 记录" + raw(data["incidents"]) + "</section>")
-    for run in data["runs"]:
+    for i, run in enumerate(data["runs"]):
         if run.get("trace_summary"):
             trace = run["trace_summary"]
             if trace.get("longest_wakeups"):
@@ -171,6 +171,11 @@ def render(report):
                     page.append(f'<p>{point["ms"]:.4g} ms</p><div class="bar"><i style="width:{width:.2f}%"></i></div>')
                     page.append(_sample_links(data, "", [{"round": 0, "ref": point["refs"], "value": ""}], timing=True))
                 page.append("</section>")
+            for key in ("main_lock_wait_max_ms", "main_io_wait_max_ms", "dropped_display_frames"):
+                if key in run:
+                    page.append(f'<section><b>{METRIC_NAMES[key]}</b>　{esc(run[key])} {METRICS[key]}'
+                                + _sample_links(data, "", [{"round": i, "ref": run.get("refs", {}).get(key),
+                                                            "value": "原始记录"}]) + "</section>")
             page.append("<section><b>Perfetto 帧与调度</b><p>按应用表面逐帧统计。主线程延迟从调度唤醒开始，"
                         "到线程首次获得 CPU 为止。</p>" + raw(run["trace_summary"]) + "</section>")
     if data["sampled_peak_rss"]:
@@ -188,7 +193,23 @@ def render(report):
         page.append("<p>没有有效样本，无法计算。</p>")
     for key, value in available:
         label = f'{esc(METRIC_NAMES.get(key, key))}　{value["median"]:.5g} {value["unit"]}　共 {value["n"]} 轮'
-        page.append(f'<details><summary>{label}</summary>' + _sample_links(data, "", value["samples"]) + "</details>")
+        page.append(f'<details><summary>{label}</summary>')
+        if len(data["runs"]) > 1:
+            values = {r["round"]: r["value"] for r in value["samples"]}
+            peak = max(max(values.values()), 0)
+            page.append("<small>按轮次显示，灰色空位表示该轮无有效样本。</small>"
+                        '<div style="display:flex;align-items:end;height:68px;gap:2px;overflow:auto">')
+            for n in range(min(500, len(data["runs"]))):
+                v = values.get(n)
+                height = 3 if v is None or not peak else max(3, min(64, 64 * v / peak))
+                color = "#b5bfc8" if v is None else "#007769"
+                tip = "不可计算" if v is None else f"{v:.5g} {value['unit']}"
+                page.append(f'<span title="第 {n+1} 轮　{tip}" style="background:{color};height:{height:.1f}px;'
+                            'flex:1 0 5px;max-width:50px"></span>')
+            page.append("</div>")
+            if len(data["runs"]) > 500:
+                page.append("<small>趋势图只展示前 500 轮。</small>")
+        page.append(_sample_links(data, "", value["samples"]) + "</details>")
     page.append("</section><details><summary>性能样本与失败轮次</summary>" + raw(data["performance"]) + raw(data["failed_rounds"]) + "</details>")
     if remaining:
         page.append("<details><summary>分享内容预览</summary>" + raw(report) + "</details>")
@@ -198,6 +219,8 @@ def render(report):
 
 
 METRIC_NAMES = {
+    "dropped_display_frames": "关联显示帧丢弃数", "main_lock_wait_max_ms": "主线程锁等待峰值",
+    "main_io_wait_max_ms": "主线程 I/O 等待峰值",
     "main_wakeup_median_ms": "主线程唤醒至运行中位数", "main_wakeup_max_ms": "主线程唤醒至运行最长时间",
     "dropped_surface_frames": "系统标记丢弃的 SurfaceFrame 数",
     "cold_start_ms": "冷启动耗时", "warm_start_ms": "温启动耗时", "hot_start_ms": "热启动耗时",
@@ -284,6 +307,7 @@ def render_comparison(before, after, scenario_diffs=None):
         for kind, pair in diff["incident_counts"].items():
             page.append(f"<p>{kind}　" + " → ".join("未提供" if n is None else esc(n) for n in pair) + "</p>")
         page.append("<small>仅统计所提供日志中的匹配记录，不代表崩溃率。</small></section>")
+    page.append(_matrix_table(diff["compatibility_matrix"], "ab"))
     page.append(_scenario_section(diff["scenario_changes"]))
     page.append(_calibrated(reports, "ab"))
     page.append('<h2 id="metrics">性能中位数</h2><p>差值为候选减去基线。两侧各需至少 3 个有效样本。'
@@ -333,6 +357,23 @@ def render_comparison(before, after, scenario_diffs=None):
     return "".join(page) + "</body></html>"
 
 
+def _matrix_table(rows, prefixes):
+    parts = ['<h2>设备兼容性矩阵</h2><p>按会话列出采样覆盖情况。采集完整不代表用例通过。</p>',
+             '<section style="overflow:auto"><table style="width:100%;text-align:left"><thead><tr>']
+    for heading in ("设备 / 类型 / 连接", "型号 / Android / ABI", "应用 / 版本", "组件 / 用例", "有效轮次 / 总数", "缺口", "指标"):
+        parts.append(f"<th>{heading}</th>")
+    parts.append("</tr></thead><tbody>")
+    for row in rows:
+        link = prefixes[row["report_index"]]
+        def fields(*keys):
+            return "<br>".join(esc(row[k] or "未记录") for k in keys)
+        parts.append(f'<tr><td><a href="#{link}">{fields("device_id","device_type","transport")}</a></td>'
+                     f'<td>{fields("model","android","abi")}</td><td>{fields("package","version")}</td>'
+                     f'<td>{fields("component_version","case_id")}</td><td>{row["valid"]} / {row["runs"]}</td>'
+                     f'<td>{row["gaps"]}</td><td><details><summary>详情</summary>{raw(row)}</details></td></tr>')
+    return "".join(parts) + "</tbody></table></section>"
+
+
 def _calibrated(reports, prefixes):
     points = calibrated_timeline(reports)
     if not points:
@@ -373,6 +414,7 @@ def dashboard(documents):
                      f'<a href="#s{i}-p2">时间线</a> · <a href="#s{i}-p4">回执</a></section>')
         content = _embedded(doc, f"s{i}")
         pages.append(f'<hr><a id="s{i}" href="#home">↑ 返回会话列表</a>' + content)
+    cards.insert(0, _matrix_table(_matrix([data for data, _ in sessions]), [f"s{i}" for i in range(len(sessions))]))
     cards.append(_calibrated([data for data, _ in sessions], [f"s{i}" for i in range(len(sessions))]))
     return HEADER + f'<h1 id="home">会话总览 · {len(cards)}</h1>' + "".join(cards + pages) + "</body></html>"
 
@@ -521,6 +563,7 @@ def main(args):
     parser = argparse.ArgumentParser()
     parser.add_argument("report", type=Path)
     parser.add_argument("--compare", type=Path)
+    parser.add_argument("--matrix", action="store_true", help="export compatibility rows for selected reports")
     parser.add_argument("--include", type=Path, action="append", default=[])
     parser.add_argument("--scenario-diffs", type=Path, help="paired offline scenario comparisons")
     parser.add_argument("--dependencies", type=Path)
@@ -539,7 +582,9 @@ def main(args):
     parser.add_argument("--out", required=True, type=Path)
     opts = parser.parse_args(args)
     opts.html = opts.html or opts.interactive
-    if opts.include and (not opts.html or opts.compare or len(opts.include) > 31):
+    if opts.matrix and (opts.compare or len(opts.include) > 127):
+        parser.error("--matrix supports up to 128 sessions without --compare")
+    if opts.include and (opts.html or not opts.matrix) and (not opts.html or opts.compare or len(opts.include) > 31):
         parser.error("--include requires --html and at most 31 additional reports")
     if opts.scenario_diffs and not opts.compare:
         parser.error("--scenario-diffs requires --compare")
@@ -588,7 +633,9 @@ def main(args):
             add_trace(other, path, pid)
         scenarios = scenario_review.load_diffs(opts.scenario_diffs) if opts.scenario_diffs else None
         result = (render_comparison if opts.html else compare)(doc, other, scenarios)
-    elif opts.include:
+    elif opts.matrix and not opts.html:
+        result = {"rows": compatibility_matrix([doc] + [load_report(p) for p in opts.include])}
+    elif opts.include or opts.matrix:
         result = dashboard([doc] + [load_report(p) for p in opts.include])
     else:
         result = render(doc) if opts.html else review(doc)

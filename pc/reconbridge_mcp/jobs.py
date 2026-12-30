@@ -84,7 +84,9 @@ class Queue:
         self.root.mkdir(exist_ok=True)
 
     def enqueue(self, project, device, package, instance, rounds=3, window=2.0, timeout=600,
-                retries=1, case_id="performance"):
+                retries=1, case_id="performance", device_type="unknown", transport="adb"):
+        if device_type not in ("physical", "emulator", "unknown") or transport not in ("adb", "usb", "wireless_adb"):
+            raise ValueError("expected device type and ADB transport")
         performance.validate_targets([device], package)
         if not isinstance(case_id, str) or not 1 <= len(case_id) <= 128:
             raise ValueError("case_id must contain 1 to 128 characters")
@@ -94,7 +96,8 @@ class Queue:
                 or not 1 <= timeout <= 86400 or type(retries) is not int or not 0 <= retries <= 30):
             raise ValueError("invalid sampling budget")
         step = dict(effect=False, input_summary="Observe frame counters and memory",
-                    expected="one performance report", window=window, case_id=case_id)
+                    expected="one performance report", window=window, case_id=case_id,
+                    device_type=device_type, transport=transport)
         return self.store.task(project, device, package, instance, "create", sampling=True,
                                payload=dict(steps=[step] * rounds, budget=rounds + retries, timeout_s=timeout))
 
@@ -142,7 +145,8 @@ class Queue:
         if any(event.get("pid") != pid for event in doc["events"]):
             raise ValueError("sample from different process")
         doc["session"].update(project_id=job["project_id"], process_instance_id=identity,
-                              task_id=job["task_id"])
+                              task_id=job["task_id"], transport=step.get("transport", "adb"),
+                              device_type=step.get("device_type", "unknown"))
         for event in doc["events"]:
             event["process_instance_id"] = identity
         tmp = path.with_suffix(".tmp")
@@ -182,12 +186,19 @@ class Queue:
         job = next((j for j in self.listing(project, device) if j["task_id"] == task_id), None)
         if job is None:
             raise ValueError("unknown sampling job")
+        return self._report(job)
+
+    def _report(self, job):
+        project, device, task_id = job["project_id"], job["device_id"], job["task_id"]
         if not re.fullmatch("[0-9a-f]{32}", task_id):
             raise ValueError("invalid sampling job")
         doc = dict(schema_version=2, session={"device_id": device, "session_id": task_id,
                    "project_id": project, "package": job["package"], "task_id": task_id,
                    "process_instance_id": job["process_instance_id"]},
                    events=[], runs=[], gaps=[], complete=job["state"] == "done", state=job["state"])
+        step = job["steps"][0]
+        doc["session"].update(device_type=step.get("device_type", "unknown"), transport=step.get("transport", "adb"),
+                              case_id=step["case_id"])
         for saved in job["receipts"]:
             receipt = saved["receipt"]
             index = saved["index"]
@@ -202,6 +213,9 @@ class Queue:
             if hashlib.sha256(data).hexdigest() != receipt["sha256"]:
                 raise ValueError("sampling report changed")
             part = json.loads(data)
+            if any(part["session"].get(k) != doc["session"][k] for k in
+                   ("device_id", "package", "task_id", "project_id", "process_instance_id")):
+                raise ValueError("sampling report owner changed")
             for key in ("model", "android", "abi", "version", "script", "case_id", "component_version"):
                 value = part["session"].get(key)
                 if doc["session"].setdefault(key, value) != value:
@@ -219,6 +233,27 @@ class Queue:
                                     for i in range(job["cursor"], len(job["steps"]))]
         doc["session"]["report_ref"] = "sampling/" + task_id
         return doc
+
+    def fleet(self, project, devices):
+        """Inspect the selected devices without initiating a connection or replaying tasks."""
+        from .review import compatibility_matrix
+        performance.validate_devices(devices)
+        result = []
+        for device in devices:
+            item = {"device_id": device, "tasks": self.store.overview(project, device), "reports": []}
+            result.append(item)
+            for task in self.listing(project, device):
+                try:
+                    report = self._report(task)
+                    row, = compatibility_matrix([report])
+                    row.pop("report_index")
+                    row["state"] = report["state"]
+                    row["pending_rounds"] = report["pending_rounds"]
+                    item["reports"].append(row)
+                except (OSError, ValueError, KeyError, TypeError) as exc:
+                    item["reports"].append({"session_id": task["task_id"], "status": "unavailable",
+                                            "error": type(exc).__name__})
+        return result
 
     def _drain(self, project, device, stop):
         # The OS releases the write lock even after a worker process crashes.
@@ -270,10 +305,12 @@ def main(args):
     from .settings import settings
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["identify", "enqueue", "list", "pause", "resume",
-                                           "cancel", "run", "report"])
+                                           "cancel", "run", "report", "fleet"])
     parser.add_argument("--project", required=True)
     parser.add_argument("--device", action="append", required=True)
     parser.add_argument("--package")
+    parser.add_argument("--device-type", choices=["physical", "emulator", "unknown"], default="unknown")
+    parser.add_argument("--transport", choices=["adb", "usb", "wireless_adb"], default="adb")
     parser.add_argument("--instance")
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--window", type=float, default=2)
@@ -285,7 +322,7 @@ def main(args):
     parser.add_argument("--out", type=Path)
     opts = parser.parse_args(args)
     project, device = opts.project, opts.device[0]
-    if opts.action != "run" and len(opts.device) != 1:
+    if opts.action not in ("run", "fleet") and len(opts.device) != 1:
         parser.error("select one device for this action")
     if opts.action in ("identify", "enqueue") and not opts.package:
         parser.error("--package required")
@@ -295,7 +332,9 @@ def main(args):
         result = {"device_id": device, "pid": pid, "process_instance_id": identity}
     elif opts.action == "enqueue":
         result = queue.enqueue(project, device, opts.package, opts.instance, opts.rounds,
-                               opts.window, opts.timeout, opts.retries, opts.case_id)
+                               opts.window, opts.timeout, opts.retries, opts.case_id, opts.device_type, opts.transport)
+    elif opts.action == "fleet":
+        result = queue.fleet(project, opts.device)
     elif opts.action == "list":
         result = queue.listing(project, device)
     elif opts.action == "run":

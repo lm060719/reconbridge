@@ -12,9 +12,14 @@ def frame_message():
     schema = descriptor_pb2.FileDescriptorProto(name="studio_surface.proto", syntax="proto2")
     field = descriptor_pb2.FieldDescriptorProto
     surface = schema.message_type.add(name="Surface")
-    for number, name in ((1, "cookie"), (2, "token"), (4, "pid"), (6, "present_type")):
+    for number, name in ((1, "cookie"), (2, "token"), (3, "display_token"), (4, "pid"), (6, "present_type")):
         surface.field.add(name=name, number=number, type=field.TYPE_INT64, label=field.LABEL_OPTIONAL)
+    display = schema.message_type.add(name="Display")
+    for number, name in ((1, "cookie"), (2, "token"), (3, "pid"), (4, "present_type")):
+        display.field.add(name=name, number=number, type=field.TYPE_INT64, label=field.LABEL_OPTIONAL)
     frame = schema.message_type.add(name="Frame")
+    frame.field.add(name="actual_display", number=2, type=field.TYPE_MESSAGE,
+                    type_name=".Display", label=field.LABEL_OPTIONAL)
     frame.field.add(name="actual_surface", number=4, type=field.TYPE_MESSAGE,
                     type_name=".Surface", label=field.LABEL_OPTIONAL)
     pool = descriptor_pool.DescriptorPool()
@@ -22,7 +27,7 @@ def frame_message():
     return message_factory.GetMessageClass(pool.FindMessageTypeByName("Frame"))
 
 
-def read_frame(packet, pid, clock, emit, issues):
+def read_frame(packet, pid, clock, emit, issues, displays):
     from google.protobuf.unknown_fields import UnknownFieldSet
 
     if "frame_timeline_event" in packet.DESCRIPTOR.fields_by_name:
@@ -32,7 +37,16 @@ def read_frame(packet, pid, clock, emit, issues):
     else:
         encoded = [f.data for f in UnknownFieldSet(packet) if f.field_number == 76 and f.wire_type == 2]
     for data in encoded:
-        surface = frame_message().FromString(data).actual_surface
+        frame = frame_message().FromString(data)
+        display = frame.actual_display
+        if display.HasField("token") and display.token > 0:
+            if display.token in displays:
+                displays[display.token] = None
+            elif packet.HasField("timestamp") and display.HasField("cookie"):
+                displays[display.token] = (packet.timestamp, clock, display)
+            else:
+                displays[display.token] = None
+        surface = frame.actual_surface
         if not surface.HasField("pid") or surface.pid != pid:
             continue
         if not packet.HasField("timestamp") or not surface.HasField("cookie"):
@@ -40,6 +54,7 @@ def read_frame(packet, pid, clock, emit, issues):
             continue
         emit(packet.timestamp, clock, "surface_frame", trace_type="surface",
              cookie=surface.cookie, token=surface.token if surface.HasField("token") else None,
+             display_token=surface.display_token if surface.display_token > 0 else None,
              present_type=surface.present_type)
 
 
@@ -82,11 +97,39 @@ def read_schedule(bundle, pid, emit, issues):
                     record(ts, kind)
 
 
+def _annotated_waits(events):
+    """Only explicit TrackEvent slices on a main thread, including nested slices."""
+    names = {"lock_wait": "main_lock_wait_max_ms", "io_wait": "main_io_wait_max_ms"}
+    stacks, pairs, invalid = {}, {}, set()
+    for e in events:
+        if e.get("event_type") not in (1, 2) or not e.get("tid") or e["tid"] != e["pid"]:
+            continue
+        key = (e["trace_id"], e["track_uuid"], e["tid"])
+        stack = stacks.setdefault(key, [])
+        if e["event_type"] == 1:
+            stack.append(e)
+        elif stack:
+            start = stack.pop()
+            metric = names.get(start["kind"])
+            if not metric:
+                continue
+            if start["clock"] != e["clock"] or e["timestamp"] <= start["timestamp"]:
+                invalid.add(metric)
+                continue
+            pair = {"ms": (e["timestamp"] - start["timestamp"]) / 1e6,
+                    "refs": [start["event_id"], e["event_id"]]}
+            pairs.setdefault(metric, []).append(pair)
+    for stack in stacks.values():
+        invalid.update(names[e["kind"]] for e in stack if e["kind"] in names)
+    return pairs, invalid
+
+
 def summarize(events, gaps):
     """Count observed surface presentations and pair unambiguous waking/switch-in records."""
     surfaces = [e for e in events if e.get("trace_type") == "surface"]
     schedule = [e for e in events if e.get("trace_type") == "scheduler"]
-    if not surfaces and not schedule:
+    pairs, invalid = _annotated_waits(events)
+    if not surfaces and not schedule and not pairs and not invalid:
         return None
     reasons = {g["reason"] for g in gaps}
     common = reasons & {"producer reported packet loss", "compressed packets not decoded",
@@ -152,4 +195,28 @@ def summarize(events, gaps):
         metrics["main_wakeup_max_ms"] = ordered_waits[-1]["ms"]
         refs["main_wakeup_median_ms"] = [ref for w in center for ref in w["refs"]]
         refs["main_wakeup_max_ms"] = ordered_waits[-1]["refs"]
+    display_events = [e for e in events if e.get("trace_type") == "display"]
+    if display_events or any(e.get("display_token") for e in surfaces):
+        problems = set(frames_blocked)
+        if any(not e.get("display_token") for e in surfaces) or "missing or ambiguous display frame" in reasons:
+            problems.add("incomplete display linkage")
+        if any(e["present_type"] not in (1, 2, 3, 4) for e in display_events):
+            problems.add("unknown display presentation state")
+        if len({e["cookie"] for e in display_events}) != len(display_events):
+            problems.add("duplicate display cookie")
+        summary.update(display_count=len(display_events), display_issues=sorted(problems))
+        if not problems and display_events:
+            lost = [e["event_id"] for e in display_events if e["present_type"] == 4]
+            metrics["dropped_display_frames"] = len(lost)
+            refs["dropped_display_frames"] = lost or [display_events[0]["event_id"]]
+    if pairs or invalid:
+        if common or "multiple process lifetimes" in wait_blocked or reasons.intersection(
+                {"interned event name unavailable", "track or timestamp unavailable"}):
+            invalid.update(pairs)
+        summary["annotation_issues"] = ["invalid or incomplete " + name for name in sorted(invalid)]
+        for name, spans in pairs.items():
+            if name not in invalid:
+                longest = max(spans, key=lambda w: w["ms"])
+                metrics[name] = longest["ms"]
+                refs[name] = longest["refs"]
     return {"ok": bool(metrics), "trace_summary": summary, "refs": refs, **metrics}

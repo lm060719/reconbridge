@@ -202,3 +202,28 @@ def test_cancelled_job_does_not_poison_next_run(fake):
     assert [j["task_id"] for j in jobs_run] == [second["task_id"]]
     assert jobs_run[0]["complete"] and queue.current(first)["state"] == "cancelled"
     assert queue.drain("test", ["a"])[0]["jobs"] == []
+
+
+def test_fleet_disconnect_reconnect_and_damaged_report(fake):
+    queue, options = fake
+    a = add(fake, device_type="physical", transport="usb")
+    b = add(fake, "b", device_type="emulator", transport="wireless_adb")
+    options["offline"] = "a"
+    queue.drain("test", ["a", "b"])
+    first, second = queue.fleet("test", ["a", "b"])
+    assert first["reports"][0]["state"] == "paused"
+    assert first["reports"][0]["transport"] == "usb"
+    assert second["reports"][0]["state"] == "done"
+    assert second["reports"][0]["device_type"] == "emulator"
+    options.pop("offline")
+    options["calls"].clear()
+    control(queue, queue.current(a), "resume")
+    queue.drain("test", ["a", "b"])
+    assert {d for d, _ in options["calls"]} == {"a"}
+    assert queue.current(a)["state"] == "done"
+    Path(queue.current(b)["receipts"][0]["receipt"]["report"]).write_bytes(b"broken")
+    second, first = queue.fleet("test", ["b", "a"])
+    assert second["reports"][0]["status"] == "unavailable"
+    assert first["reports"][0]["device_id"] == "a" and first["reports"][0]["valid"] == 1
+    with pytest.raises(ValueError):
+        add(fake, transport="wifi")

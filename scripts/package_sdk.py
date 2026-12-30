@@ -43,6 +43,7 @@ samples = Path(sys.argv[2])
 a = sdk.load(samples / "complete.json")
 b = sdk.load(samples / "gap.json")
 assert sdk.analyze(sdk.analyze(a)) == sdk.analyze(a)
+assert sdk.compatibility_matrix([a,b]) == sdk.compare(a,b)["compatibility_matrix"]
 assert sdk.compare(a, b)["median_delta"] == {"cold_start_ms": 10}
 left = sdk.with_dependencies(a, samples / "dependencies-before.json")
 right = sdk.with_dependencies(b, samples / "dependencies-after.json")

@@ -13,6 +13,7 @@ METRICS = {
     "cold_start_ms": "ms", "warm_start_ms": "ms", "hot_start_ms": "ms",
     "main_wait_ms": "ms", "dropped_frames": "frames", "anr": "count",
     "java_mb": "MiB", "native_mb": "MiB", "peak_memory_mb": "MiB",
+    "dropped_display_frames": "frames", "main_lock_wait_max_ms": "ms", "main_io_wait_max_ms": "ms",
     "dropped_surface_frames": "frames", "main_wakeup_median_ms": "ms", "main_wakeup_max_ms": "ms",
     "rendered_frames": "frames", "janky_frames": "frames", "jank_pct": "%",
     "pss_mib": "MiB", "rss_mib": "MiB",
@@ -204,12 +205,42 @@ def performance(runs):
     return result
 
 
+def compatibility_matrix(documents):
+    """One row per input session. Never pool different devices, cases or versions."""
+    if not 1 <= len(documents) <= 128:
+        raise ValueError("select 1 to 128 reports")
+    return _matrix([review(doc) for doc in documents])
+
+
+def _matrix(reports):
+    rows = []
+    keys = ("device_id", "device_type", "transport", "model", "android", "abi", "component_version",
+            "case_id", "package", "version", "script", "session_id", "project_id", "process_instance_id")
+    for i, report in enumerate(reports):
+        session = report["session"]
+        row = {key: session.get(key) for key in keys}
+        missing = [key for key in keys[:12] if not row[key] or row[key] in ("unknown", "adb")]
+        runs = report["runs"]
+        valid = sum(r.get("ok") is True and not r.get("interrupted") and r.get("complete") is not False
+                    for r in runs)
+        issues = len(report["gaps"])
+        status = "no_samples" if not runs else "failed" if not valid else (
+            "partial" if valid != len(runs) or issues or report["integrity"] != "complete" else "complete")
+        row.update(report_index=i, missing=missing, status=status, runs=len(runs), valid=valid,
+                   failed_rounds=report["failed_rounds"], gaps=issues,
+                   metrics={k: {f: m[f] for f in ("n", "median", "range", "unit")}
+                            for k, m in report["performance"].items() if m["n"]})
+        rows.append(row)
+    return rows
+
+
 def compare(before, after, scenario_diffs=None):
     a, b = migrate(before), migrate(after)
     differences = {}
     fields = ("package", *ENV)
-    if any(d["session"].get("project_id") for d in (a, b)):
-        fields += ("project_id",)
+    for extra in ("project_id", "transport", "device_type"):
+        if any(d["session"].get(extra) for d in (a, b)):
+            fields += (extra,)
     for key in fields:
         pair = [d["session"].get(key) for d in (a, b)]
         if not all(pair) or pair[0] != pair[1]:
@@ -241,7 +272,7 @@ def compare(before, after, scenario_diffs=None):
         incident_counts[kind] = [r["incidents"]["counts"].get(kind, 0)
                                  if isinstance((r.get("incidents") or {}).get("counts"), dict)
                                  else None for r in reports]
-    return {"calibrated_timeline": calibrated_timeline(reports),
+    return {"compatibility_matrix": _matrix(reports), "calibrated_timeline": calibrated_timeline(reports),
             "apk_bytes_delta": size_delta, "incident_counts": incident_counts,
             "scenario_changes": scenarios, "dependency_changes": graph_diff, "environment_changes_or_missing": differences, "median_delta": delta, "changes": changes,
             "static_changes": [k for k in ("bytes", "manifest", "permissions", "resources", "dependencies", "embedded")

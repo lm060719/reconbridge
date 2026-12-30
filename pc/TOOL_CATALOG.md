@@ -2,7 +2,7 @@
 
 由 `scripts/generate_tool_catalog.py` 自动生成。PC 来自实际注册；手机端来自源码声明，非真机探测。
 
-PC：**112**；手机端：**49**。接口及功能范围以各工具说明为准。
+PC：**114**；手机端：**49**。接口及功能范围以各工具说明为准。
 
 | 工具 | PC | 手机 | 说明 |
 |---|---|---|---|
@@ -25,11 +25,13 @@ PC：**112**；手机端：**49**。接口及功能范围以各工具说明为�
 | `compare_reports` | ✓ | — | Compare two supplied offline reports with environment and sample checks. |
 | `compare_root_cause_hypothesis` | ✓ | — | 重新比较已采集的根因假设实验，并返回验证前/后的根因排名变化。 |
 | `compare_value_lineage_runtime` | ✓ | — | 比较已采集的 A/B Runtime Value Lineage，找最早稳定值差异。 |
+| `compatibility_matrix` | ✓ | — | Summarize device, environment, sample coverage and metrics by session. |
 | `configure_async_trace` | ✓ | — | Install two explicit Java hooks to observe the SAME task object across enqueue/execute. |
 | `configure_jni_capture` | ✓ | ✓ | Enable/disable observation of future successful RegisterNatives/UnregisterNatives calls. |
 | `correlate_async_events` | ✓ | — | Reconstruct recorded task identity links; retain unresolved evidence and save a session artifact. |
 | `create_action_plan` | ✓ | — | Generate a module draft. Dynamic args require input/live-path bindings. |
 | `decompile_apk` | ✓ | ✓ | 用 jadx 反编译 apk 到 Java 源码目录，返回反编译输出目录。 |
+| `device_fleet` | ✓ | — | Inspect selected devices' local queues and per-session coverage without connecting. |
 | `device_status` | ✓ | ✓ | 探测手机守护进程状态与连接方式，返回 /health 及当前传输配置。用于排查连不上的问题。 |
 | `dexkit_search` | ✓ | ✓ | 用 DexKit 在 apk 的 dex 里做链式查询（定位类/方法/字段）。 |
 | `diagnose_target` | ✓ | — | Diagnose connectivity, versions, desired/actual Java and native hook installation. |

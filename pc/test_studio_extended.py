@@ -92,3 +92,27 @@ def test_compare_incident_markers_and_project(tmp_path):
     a["session"]["project_id"] = "unrelated"
     assert not sdk.compare(a, b)["median_delta"]
     assert "hidden" not in out.read_text("utf8")
+
+
+@pytest.mark.asyncio
+async def test_matrix_consistent_across_interfaces(tmp_path):
+    from reconbridge_mcp import profiles
+    from reconbridge_mcp.stdio import StreamSafeFastMCP
+
+    app = StreamSafeFastMCP("compatibility")
+    profiles.configure(app)
+    paths = [S / "complete.json", S / "gap.json"]
+    docs = [sdk.load(path) for path in paths]
+    result = await app._tool_manager.call_tool("compatibility_matrix", {"reports": docs})
+    out = tmp_path / "coverage.json"
+    studio.main([str(paths[0]), "--matrix", "--include", str(paths[1]), "--out", str(out)])
+    assert json.loads(out.read_bytes()) == result == {"rows": sdk.compatibility_matrix(docs)}
+    assert result["rows"][1]["failed_rounds"] == [3]
+    assert result["rows"][1]["valid"] == 3
+    docs[0]["session"]["transport"] = "usb"
+    docs[1]["session"]["transport"] = "wireless_adb"
+    assert not sdk.compare(*docs)["median_delta"]
+    docs[0]["session"]["device_type"] = "<script>demo</script>"
+    assert "<script>" not in sdk.dashboard(docs)
+    with pytest.raises(ValueError):
+        sdk.compatibility_matrix([])

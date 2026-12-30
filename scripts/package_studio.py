@@ -70,7 +70,13 @@ def build(output):
             samples / "scheduling.json", "--interactive", "--out", live)
         if "script-src 'sha256-" not in live.read_text("utf-8"):
             raise RuntimeError("missing interactive Studio")
-        files = [live, scenario_page, scenarios, dependency_page, *graphs, candidate, page, dashboard, comparison, visual, scheduling, samples / "scheduling.json", samples / "gap.json", samples / "complete.json"]
+        matrix = work / "compatibility.json"
+        run(samples / "complete.json", "--include", samples / "gap.json", "--include",
+            samples / "scheduling.json", "--matrix", "--out", matrix)
+        rows = json.loads(matrix.read_bytes())["rows"]
+        if len(rows) != 3 or rows[2]["metrics"]["main_lock_wait_max_ms"]["median"] != 7:
+            raise RuntimeError("missing session diagnostics")
+        files = [matrix, live, scenario_page, scenarios, dependency_page, *graphs, candidate, page, dashboard, comparison, visual, scheduling, samples / "scheduling.json", samples / "gap.json", samples / "complete.json"]
         manifest = {"schema_version": 2, "python": sys.version.split()[0], "device_tests": "deferred",
                     "files": {}}
         for file in files:

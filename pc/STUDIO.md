@@ -161,7 +161,7 @@ $studio = "dist/studio-offline/reconbridge-studio.pyz"
 python $studio old.json --trace old.trace --pid 1234 --compare new.json --compare-trace new.trace --compare-pid 4567 --html --out trace-diff.html
 ```
 
-每一侧可按相同顺序重复提供轨迹和 PID，最多 30 对。单文件最多 64 MiB、50 万个包和 5 万条保留事件，DEFLATE 块展开总量最多 64 MiB。每侧合并轨迹时累计最多 10 万条事件。重复的轨迹编号会被拒绝。若进程表包含可用包名，将与会话做交叉核对；无进程表时仍需自行确认 PID。每份包含帧或调度记录的轨迹贡献一轮独立指标。跨版本差值沿用同环境和双方各 3 个有效样本的阈值。比较帧数前请确保采集窗口和用例长度相同。
+每一侧可按相同顺序重复提供轨迹和 PID，最多 30 对。单文件最多 64 MiB、50 万个包和 5 万条保留事件，所有压缩块展开总量最多 64 MiB。每侧合并轨迹时累计最多 10 万条事件。重复的轨迹编号会被拒绝。若进程表包含可用包名，将与会话做交叉核对；无进程表时仍需自行确认 PID。每份包含帧、调度记录或显式等待区间的轨迹贡献一轮独立指标。跨版本差值沿用同环境和双方各 3 个有效样本的阈值。比较帧数前请确保采集窗口和用例长度相同。
 
 - dropped_surface_frames 仅统计目标 PID 的 ActualSurfaceFrameStart 中标为 PRESENT_DROPPED 的帧。同一应用可有多个 Surface，不能据此推算屏幕丢帧数。没有相关记录、呈现状态未知、cookie 重复或采集丢包时不计算总数。
 - main_wakeup_median_ms 和 main_wakeup_max_ms 表示主线程 sched_waking 到下一次 sched_switch 切入的时间。支持普通 ftrace 和 CompactSched。匹配不完整、时钟不兼容或存在调度丢包时不计算。这个间隔不能证明锁竞争、I/O 等待或具体业务原因。
@@ -175,7 +175,7 @@ python $studio old.json --trace old.trace --pid 1234 --compare new.json --compar
 
 ```powershell
 python scripts/package_sdk.py
-python -m pip install --no-index dist/review-sdk/reconbridge_sdk-0.4.0-py3-none-any.whl
+python -m pip install --no-index dist/review-sdk/reconbridge_sdk-0.5.0-py3-none-any.whl
 ```
 
 ```python
@@ -189,7 +189,7 @@ with open("sdk-diff.html", "x", encoding="utf-8") as page:
     page.write(sdk.render_comparison(before, after))
 ```
 
-sdk.with_trace(report, path, pid) 返回包含轨迹的新副本。原始轨迹解析需要可选的 trace 依赖，版本见 pc/requirements-studio.txt。sdk.analyze、sdk.migrate、sdk.dashboard、sdk.render 与 Studio 共用实现。sdk.ReviewPlugins 支持声明输入字段的本地回调。安装后也可以用 python -m reconbridge_sdk 运行相同的离线命令行。版本号 0.4.0 仅指这套 Python 预览接口。
+sdk.with_trace(report, path, pid) 返回包含轨迹的新副本。原始轨迹解析需要可选的 trace 依赖，版本见 pc/requirements-studio.txt。sdk.analyze、sdk.migrate、sdk.dashboard、sdk.render 与 Studio 共用实现。sdk.ReviewPlugins 支持声明输入字段的本地回调。安装后也可以用 python -m reconbridge_sdk 运行相同的离线命令行。版本号 0.5.0 仅指这套 Python 预览接口。
 
 ## 比较两个版本的 Gradle 依赖
 
@@ -268,3 +268,25 @@ session.scenario_refs 可按 methods 和 graph 分别保存归属记录。每条
 版本比较结果含 apk_bytes_delta、changes.embedded 与 incident_counts。--event-log 和 --compare-event-log 分别导入两份日志。缺失数据保留 null，日志匹配数不能代替崩溃率。项目编号不符或只填写一侧时不计算性能中位数差。
 
 同时提供 Gradle 图与 APK 时，packaged_evidence 按 META-INF/maven 下的 pom.properties 比较已解析版本和包内标记。仅接受路径与 groupId、artifactId 一致的简单属性记录，每份上限 64 KiB，合计 4 MiB。assets、res/raw、DEX 和嵌入归档按文件散列比较，不递归解包。已移除元数据或被合并进 DEX 的库标记为未确认，需要结合构建侧证据判断是否被裁剪。
+
+## 性能诊断与多设备总览
+
+在仓库根目录执行下列命令导出兼容性矩阵。直接打开 dist/studio-offline/interactive.html 可查看内置样例，compatibility.json 为对应的命令行输出。
+
+```powershell
+$s = "pc/samples/studio"
+python dist/studio-offline/reconbridge-studio.pyz "$s/complete.json" --include "$s/gap.json" --include "$s/scheduling.json" --matrix --out devices.json
+```
+
+SDK 的 compatibility_matrix 和同名 MCP 工具接受最多 128 份报告。每行代表一次会话，保留设备、连接方式、型号、系统、ABI、应用与组件版本、用例、脚本、有效轮次、缺口、失败轮次及分指标样本量、中位数和范围。missing 列出未明确记录的条件。complete 描述采样完整性，不能作为用例通过结论。HTML 最多 32 份会话，点击设备进入原报告。展开性能中位数可看前 500 轮趋势和原始记录，空位不补零。
+
+在 pc 目录可通过下列命令只读检查 1 至 8 台设备。MCP 对应 device_fleet(project, devices)。普通任务列出待核实效果和清理项，采样任务另行校验报告归属及文件摘要。单份报告缺失或损坏时显示 unavailable，不影响其他报告。
+
+```powershell
+python -m reconbridge_mcp --jobs fleet --project demo --device deviceA --device deviceB
+```
+
+采样入队时可声明 --device-type physical 或 emulator，--transport usb 或 wireless_adb。MCP 的 sampling_queue 使用 device_type 和 transport。默认 unknown 和 adb 表示类型或链路未细分。声明不改变实际连接，仍以明确的 ADB 序列号为准。直连 Wi-Fi 会话可在报告中标注 wifi，不通过 ADB 队列执行。对比时已声明的设备类型或连接方式不一致会暂停差值计算。
+
+- dropped_display_frames 通过 [Perfetto 帧协议](https://android.googlesource.com/platform/external/perfetto/%2B/HEAD/protos/perfetto/trace/perfetto_trace.proto) 的 display_frame_token 关联显示帧，同一显示帧只计算一次。仅覆盖目标应用相关显示帧。缺失或重复映射、状态未知、丢包时不推算。合成样例中 1 个应用表面丢帧与 1 个显示帧丢弃分别统计，不相加。
+- main_lock_wait_max_ms 与 main_io_wait_max_ms 取主线程 TrackEvent 显式标注的 lock_wait、io_wait 区间最大值，单位毫秒。按原始包顺序配对同一轨道上的嵌套 BEGIN 和 END。时钟不一致、区间未结束或数据缺失时保留缺口。不从调度延迟推断原因。样例中两个峰值分别为 7 ms 和 4 ms。

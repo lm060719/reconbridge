@@ -218,8 +218,11 @@ def import_trace(path, pid, limit=50000, *, package=None):
             event["alignment_method"] = "nearest snapshot" if isinstance(clock, int) else "ftrace clock pair"
             event["anchor_distance_ns"] = abs(anchor - ts)
             event["offset_spread_ns"] = spreads[clock]
+        if event.get("trace_type") == "display":
+            event.update(pid=event["compositor_pid"], associated_app_pid=pid)
         events.append(event)
 
+    displays = {}
     for p in packets:
         sequence = p.trusted_packet_sequence_id
         if p.sequence_flags & 1 or p.previous_packet_dropped or p.incremental_state_cleared:
@@ -234,7 +237,7 @@ def import_trace(path, pid, limit=50000, *, package=None):
         clock = p.timestamp_clock_id or (default.timestamp_clock_id if default else None) or 6
         if clock >= 64:
             clock = f"sequence_{sequence}_{clock}"
-        read_frame(p, pid, clock, emit, issues)
+        read_frame(p, pid, clock, emit, issues, displays)
         if p.HasField("track_descriptor"):
             track = p.track_descriptor
             descriptors[track.uuid] = track
@@ -272,6 +275,16 @@ def import_trace(path, pid, limit=50000, *, package=None):
                 if row.pid == pid or len(parts) == 3 and parts[1] == str(pid):
                     # Do not include free-form marker payloads or assume the trace clock.
                     emit(row.timestamp, f"ftrace_{bundle.ftrace_clock}", "atrace", tid=row.pid)
+    tokens = {e["display_token"] for e in events if e.get("display_token")}
+    for token in sorted(tokens):
+        item = displays.get(token)
+        if item is None:
+            issues["missing or ambiguous display frame"] += 1
+            continue
+        ts, clock, display = item
+        emit(ts, clock, "display_frame", trace_type="display", display_token=token,
+             cookie=display.cookie, present_type=display.present_type,
+             compositor_pid=display.pid if display.HasField("pid") else None)
     if not events:
         issues["no supported records for requested pid"] += 1
     return events, [{"reason": key, "count": n, "source": "Perfetto"} for key, n in issues.items()]
@@ -292,8 +305,8 @@ def attach_trace(doc, path, pid):
         result["trace_id"] = events[0]["event_id"].split("-")[0]
         result["pid"] = pid
         doc.setdefault("runs", []).append(result)
-        for key in ("frame_issues", "scheduler_issues"):
-            for reason in result["trace_summary"][key]:
+        for key in ("frame_issues", "scheduler_issues", "display_issues", "annotation_issues"):
+            for reason in result["trace_summary"].get(key, []):
                 if not any(g["reason"] == reason for g in gaps):
                     gaps.append({"source": "Perfetto", "reason": reason})
     doc["events"].extend(events)

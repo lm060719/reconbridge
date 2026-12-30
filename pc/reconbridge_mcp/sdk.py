@@ -3,12 +3,12 @@ from pathlib import Path
 
 from .imports import attach_trace
 from . import dependencies
-from .review import METRICS, SCHEMA, ReviewPlugins, compare, migrate, review as analyze
+from .review import METRICS, SCHEMA, ReviewPlugins, compare, compatibility_matrix, migrate, review as analyze
 from .studio import dashboard, load_report, render, render_comparison, interactive
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 __all__ = ["__version__", "capabilities", "load", "migrate", "analyze", "compare",
-           "interactive", "with_trace", "with_dependencies", "render", "render_comparison", "dashboard", "ReviewPlugins"]
+           "compatibility_matrix", "interactive", "with_trace", "with_dependencies", "render", "render_comparison", "dashboard", "ReviewPlugins"]
 
 
 def capabilities():

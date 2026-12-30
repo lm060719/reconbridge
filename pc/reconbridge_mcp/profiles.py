@@ -2,7 +2,7 @@
 import os
 from .sdk import analyze, capabilities, compare
 
-LITE = set("""task_overview task_checkpoint project_history index_session capability_inventory review_session compare_reports device_status list_packages
+LITE = set("""device_fleet compatibility_matrix task_overview task_checkpoint project_history index_session capability_inventory review_session compare_reports device_status list_packages
 toolchain_status list_artifacts investigation_status diagnose_target event_stream_status
 preview_report export_investigation_report""".split())
 STANDARD = LITE | set("""sampling_queue analyze_apk_metadata android_tool_status capture_ui capture_perfetto
@@ -23,6 +23,12 @@ def configure(mcp):
         return result
 
     @mcp.tool()
+    def compatibility_matrix(reports: list[dict]) -> dict:
+        """Summarize device, environment, sample coverage and metrics by session."""
+        from .review import compatibility_matrix as matrix
+        return {"rows": matrix(reports)}
+
+    @mcp.tool()
     def compare_reports(before: dict, after: dict, scenario_diffs: dict | None = None) -> dict:
         """Compare two supplied offline reports with environment and sample checks."""
         return compare(before, after, scenario_diffs)
@@ -37,6 +43,12 @@ def configure(mcp):
 
     def journal():
         return Journal(settings.workdir / ".studio")
+
+    @mcp.tool()
+    def device_fleet(project: str, devices: list[str]) -> dict:
+        """Inspect selected devices' local queues and per-session coverage without connecting."""
+        from .jobs import Queue
+        return {"devices": Queue(settings.workdir / ".studio").fleet(project, devices)}
 
     @mcp.tool()
     def task_overview(project: str, device: str) -> dict:
@@ -86,7 +98,8 @@ def configure(mcp):
                        task_id: str | None = None, revision: int | None = None,
                        package: str | None = None, instance: str | None = None,
                        rounds: int = 3, window: float = 2.0, timeout: int = 600,
-                       retries: int = 1, case_id: str = "performance") -> dict:
+                       retries: int = 1, case_id: str = "performance", device_type: str = "unknown",
+                       transport: str = "adb") -> dict:
         """Manage persistent read-only sampling jobs. Device work runs only via CLI --jobs run.
 
         Actions: list, enqueue, pause, resume, cancel, report, index. Enqueue requires
@@ -99,7 +112,7 @@ def configure(mcp):
         if action == "enqueue":
             if not package or not instance:
                 raise ValueError("package and process instance required")
-            return queue.enqueue(project, device, package, instance, rounds, window, timeout, retries, case_id)
+            return queue.enqueue(project, device, package, instance, rounds, window, timeout, retries, case_id, device_type, transport)
         if action in {"report", "index"}:
             report = queue.report(project, device, task_id)
             return queue.store.index(report) if action == "index" else report

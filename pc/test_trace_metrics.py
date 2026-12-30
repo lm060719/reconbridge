@@ -267,3 +267,38 @@ def test_zstd_integrity_and_shared_limit(tmp_path, monkeypatch):
     monkeypatch.setattr(imports, "MAX_TRACE", len(payload) * 2 - 1)
     with pytest.raises(ValueError, match="expanded trace"):
         list(imports._trace_packets(trace, Counter()))
+
+
+@pytest.mark.parametrize("case", ["paired", "missing", "duplicate"])
+def test_display_frame_links(tmp_path, case):
+    trace = Trace()
+    for _ in range({"paired": 1, "missing": 0, "duplicate": 2}[case]):
+        trace.packet.add(timestamp=30).MergeFromString(bytes([226,4,10,18,8,8,9,16,7,24,3,32,4]))
+    for i in (1, 2):
+        trace.packet.add(timestamp=i).MergeFromString(bytes([226,4,12,34,10,8,i,16,i,24,7,32,41,48,1]))
+    doc = analyze(tmp_path, trace)
+    run = doc["runs"][0]
+    assert run["dropped_surface_frames"] == 0
+    if case == "paired":
+        assert run["dropped_display_frames"] == 1
+        assert doc["events"][-1]["pid"] == 3
+        assert run["refs"]["dropped_display_frames"] == [doc["events"][-1]["event_id"]]
+    else:
+        assert "dropped_display_frames" not in run
+
+
+def test_annotated_waits(tmp_path):
+    trace = Trace()
+    track = trace.packet.add().track_descriptor
+    track.thread.pid = track.thread.tid = 41
+    track.uuid = 1
+    for ms, kind, name in [(1,1,"lock_wait"),(2,1,"inner"),(3,2,""),(9,2,""),(10,1,"io_wait")]:
+        event = trace.packet.add(timestamp=ms*1000000).track_event
+        event.track_uuid, event.type, event.name = 1, kind, name
+    doc = analyze(tmp_path, trace)
+    run = doc["runs"][0]
+    assert run["main_lock_wait_max_ms"] == 8 and "main_io_wait_max_ms" not in run
+    assert len(run["refs"]["main_lock_wait_max_ms"]) == 2
+    assert "主线程锁等待峰值" in studio.render(doc)
+    track.thread.tid = 42
+    assert not analyze(tmp_path, trace).get("runs")

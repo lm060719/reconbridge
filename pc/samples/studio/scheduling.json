@@ -13,14 +13,75 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
+      "timestamp": 3000000,
+      "clock": "perfetto_c6d2a2d6048d4f81_6_ns",
+      "event_id": "c6d2a2d6048d4f81-0",
+      "kind": "lock_wait",
+      "tid": 41,
+      "track_uuid": 5,
+      "event_type": 1,
+      "boot_ns": 3000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "c6d2a2d6048d4f81",
+      "timestamp": 10000000,
+      "clock": "perfetto_c6d2a2d6048d4f81_6_ns",
+      "event_id": "c6d2a2d6048d4f81-1",
+      "kind": "track_event_2",
+      "tid": 41,
+      "track_uuid": 5,
+      "event_type": 2,
+      "boot_ns": 10000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "c6d2a2d6048d4f81",
+      "timestamp": 14000000,
+      "clock": "perfetto_c6d2a2d6048d4f81_6_ns",
+      "event_id": "c6d2a2d6048d4f81-2",
+      "kind": "io_wait",
+      "tid": 41,
+      "track_uuid": 5,
+      "event_type": 1,
+      "boot_ns": 14000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "c6d2a2d6048d4f81",
+      "timestamp": 18000000,
+      "clock": "perfetto_c6d2a2d6048d4f81_6_ns",
+      "event_id": "c6d2a2d6048d4f81-3",
+      "kind": "track_event_2",
+      "tid": 41,
+      "track_uuid": 5,
+      "event_type": 2,
+      "boot_ns": 18000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 41,
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 20000000,
-      "clock": "perfetto_323768dbc2fb99b9_6_ns",
-      "event_id": "323768dbc2fb99b9-0",
+      "clock": "perfetto_c6d2a2d6048d4f81_6_ns",
+      "event_id": "c6d2a2d6048d4f81-4",
       "kind": "surface_frame",
       "trace_type": "surface",
       "cookie": 1,
       "token": 1,
+      "display_token": 1,
       "present_type": 1,
       "boot_ns": 20000000,
       "alignment_error_ms": 0,
@@ -29,10 +90,10 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 20000000,
-      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
-      "event_id": "323768dbc2fb99b9-1",
+      "clock": "perfetto_c6d2a2d6048d4f81_ftrace_0_ns",
+      "event_id": "c6d2a2d6048d4f81-5",
       "kind": "waking",
       "tid": 41,
       "cpu": 0,
@@ -45,10 +106,10 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 22000000,
-      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
-      "event_id": "323768dbc2fb99b9-2",
+      "clock": "perfetto_c6d2a2d6048d4f81_ftrace_0_ns",
+      "event_id": "c6d2a2d6048d4f81-6",
       "kind": "switch_in",
       "tid": 41,
       "cpu": 1,
@@ -61,14 +122,15 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 40000000,
-      "clock": "perfetto_323768dbc2fb99b9_6_ns",
-      "event_id": "323768dbc2fb99b9-3",
+      "clock": "perfetto_c6d2a2d6048d4f81_6_ns",
+      "event_id": "c6d2a2d6048d4f81-7",
       "kind": "surface_frame",
       "trace_type": "surface",
       "cookie": 2,
       "token": 2,
+      "display_token": 2,
       "present_type": 1,
       "boot_ns": 40000000,
       "alignment_error_ms": 0,
@@ -77,10 +139,10 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 40000000,
-      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
-      "event_id": "323768dbc2fb99b9-4",
+      "clock": "perfetto_c6d2a2d6048d4f81_ftrace_0_ns",
+      "event_id": "c6d2a2d6048d4f81-8",
       "kind": "waking",
       "tid": 41,
       "cpu": 0,
@@ -93,10 +155,10 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 45000000,
-      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
-      "event_id": "323768dbc2fb99b9-5",
+      "clock": "perfetto_c6d2a2d6048d4f81_ftrace_0_ns",
+      "event_id": "c6d2a2d6048d4f81-9",
       "kind": "switch_in",
       "tid": 41,
       "cpu": 1,
@@ -109,14 +171,15 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 60000000,
-      "clock": "perfetto_323768dbc2fb99b9_6_ns",
-      "event_id": "323768dbc2fb99b9-6",
+      "clock": "perfetto_c6d2a2d6048d4f81_6_ns",
+      "event_id": "c6d2a2d6048d4f81-10",
       "kind": "surface_frame",
       "trace_type": "surface",
       "cookie": 3,
       "token": 3,
+      "display_token": 3,
       "present_type": 4,
       "boot_ns": 60000000,
       "alignment_error_ms": 0,
@@ -125,10 +188,10 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 60000000,
-      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
-      "event_id": "323768dbc2fb99b9-7",
+      "clock": "perfetto_c6d2a2d6048d4f81_ftrace_0_ns",
+      "event_id": "c6d2a2d6048d4f81-11",
       "kind": "waking",
       "tid": 41,
       "cpu": 0,
@@ -141,10 +204,10 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 72000000,
-      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
-      "event_id": "323768dbc2fb99b9-8",
+      "clock": "perfetto_c6d2a2d6048d4f81_ftrace_0_ns",
+      "event_id": "c6d2a2d6048d4f81-12",
       "kind": "switch_in",
       "tid": 41,
       "cpu": 1,
@@ -157,14 +220,15 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 80000000,
-      "clock": "perfetto_323768dbc2fb99b9_6_ns",
-      "event_id": "323768dbc2fb99b9-9",
+      "clock": "perfetto_c6d2a2d6048d4f81_6_ns",
+      "event_id": "c6d2a2d6048d4f81-13",
       "kind": "surface_frame",
       "trace_type": "surface",
       "cookie": 4,
       "token": 4,
+      "display_token": 4,
       "present_type": 1,
       "boot_ns": 80000000,
       "alignment_error_ms": 0,
@@ -173,10 +237,10 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 80000000,
-      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
-      "event_id": "323768dbc2fb99b9-10",
+      "clock": "perfetto_c6d2a2d6048d4f81_ftrace_0_ns",
+      "event_id": "c6d2a2d6048d4f81-14",
       "kind": "waking",
       "tid": 41,
       "cpu": 0,
@@ -189,10 +253,10 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 83000000,
-      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
-      "event_id": "323768dbc2fb99b9-11",
+      "clock": "perfetto_c6d2a2d6048d4f81_ftrace_0_ns",
+      "event_id": "c6d2a2d6048d4f81-15",
       "kind": "switch_in",
       "tid": 41,
       "cpu": 1,
@@ -205,14 +269,15 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 100000000,
-      "clock": "perfetto_323768dbc2fb99b9_6_ns",
-      "event_id": "323768dbc2fb99b9-12",
+      "clock": "perfetto_c6d2a2d6048d4f81_6_ns",
+      "event_id": "c6d2a2d6048d4f81-16",
       "kind": "surface_frame",
       "trace_type": "surface",
       "cookie": 5,
       "token": 5,
+      "display_token": 5,
       "present_type": 1,
       "boot_ns": 100000000,
       "alignment_error_ms": 0,
@@ -221,10 +286,10 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 100000000,
-      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
-      "event_id": "323768dbc2fb99b9-13",
+      "clock": "perfetto_c6d2a2d6048d4f81_ftrace_0_ns",
+      "event_id": "c6d2a2d6048d4f81-17",
       "kind": "waking",
       "tid": 41,
       "cpu": 0,
@@ -237,10 +302,10 @@
     {
       "source": "Perfetto",
       "pid": 41,
-      "trace_id": "323768dbc2fb99b9",
+      "trace_id": "c6d2a2d6048d4f81",
       "timestamp": 101000000,
-      "clock": "perfetto_323768dbc2fb99b9_ftrace_0_ns",
-      "event_id": "323768dbc2fb99b9-14",
+      "clock": "perfetto_c6d2a2d6048d4f81_ftrace_0_ns",
+      "event_id": "c6d2a2d6048d4f81-18",
       "kind": "switch_in",
       "tid": 41,
       "cpu": 1,
@@ -249,6 +314,96 @@
       "boot_ns": 101000000,
       "alignment_error_ms": 0,
       "alignment_method": "boot clock"
+    },
+    {
+      "source": "Perfetto",
+      "pid": 9,
+      "trace_id": "c6d2a2d6048d4f81",
+      "timestamp": 35000000,
+      "clock": "perfetto_c6d2a2d6048d4f81_6_ns",
+      "event_id": "c6d2a2d6048d4f81-19",
+      "kind": "display_frame",
+      "trace_type": "display",
+      "display_token": 1,
+      "cookie": 11,
+      "present_type": 1,
+      "compositor_pid": 9,
+      "boot_ns": 35000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock",
+      "associated_app_pid": 41
+    },
+    {
+      "source": "Perfetto",
+      "pid": 9,
+      "trace_id": "c6d2a2d6048d4f81",
+      "timestamp": 55000000,
+      "clock": "perfetto_c6d2a2d6048d4f81_6_ns",
+      "event_id": "c6d2a2d6048d4f81-20",
+      "kind": "display_frame",
+      "trace_type": "display",
+      "display_token": 2,
+      "cookie": 12,
+      "present_type": 1,
+      "compositor_pid": 9,
+      "boot_ns": 55000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock",
+      "associated_app_pid": 41
+    },
+    {
+      "source": "Perfetto",
+      "pid": 9,
+      "trace_id": "c6d2a2d6048d4f81",
+      "timestamp": 75000000,
+      "clock": "perfetto_c6d2a2d6048d4f81_6_ns",
+      "event_id": "c6d2a2d6048d4f81-21",
+      "kind": "display_frame",
+      "trace_type": "display",
+      "display_token": 3,
+      "cookie": 13,
+      "present_type": 4,
+      "compositor_pid": 9,
+      "boot_ns": 75000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock",
+      "associated_app_pid": 41
+    },
+    {
+      "source": "Perfetto",
+      "pid": 9,
+      "trace_id": "c6d2a2d6048d4f81",
+      "timestamp": 95000000,
+      "clock": "perfetto_c6d2a2d6048d4f81_6_ns",
+      "event_id": "c6d2a2d6048d4f81-22",
+      "kind": "display_frame",
+      "trace_type": "display",
+      "display_token": 4,
+      "cookie": 14,
+      "present_type": 1,
+      "compositor_pid": 9,
+      "boot_ns": 95000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock",
+      "associated_app_pid": 41
+    },
+    {
+      "source": "Perfetto",
+      "pid": 9,
+      "trace_id": "c6d2a2d6048d4f81",
+      "timestamp": 115000000,
+      "clock": "perfetto_c6d2a2d6048d4f81_6_ns",
+      "event_id": "c6d2a2d6048d4f81-23",
+      "kind": "display_frame",
+      "trace_type": "display",
+      "display_token": 5,
+      "cookie": 15,
+      "present_type": 1,
+      "compositor_pid": 9,
+      "boot_ns": 115000000,
+      "alignment_error_ms": 0,
+      "alignment_method": "boot clock",
+      "associated_app_pid": 41
     }
   ],
   "omissions": [],
@@ -260,7 +415,7 @@
       "trace_summary": {
         "surface_count": 5,
         "observed_drop_refs": [
-          "323768dbc2fb99b9-6"
+          "c6d2a2d6048d4f81-10"
         ],
         "frame_issues": [],
         "scheduler_issues": [],
@@ -270,57 +425,74 @@
           {
             "ms": 12.0,
             "refs": [
-              "323768dbc2fb99b9-7",
-              "323768dbc2fb99b9-8"
+              "c6d2a2d6048d4f81-11",
+              "c6d2a2d6048d4f81-12"
             ]
           },
           {
             "ms": 5.0,
             "refs": [
-              "323768dbc2fb99b9-4",
-              "323768dbc2fb99b9-5"
+              "c6d2a2d6048d4f81-8",
+              "c6d2a2d6048d4f81-9"
             ]
           },
           {
             "ms": 3.0,
             "refs": [
-              "323768dbc2fb99b9-10",
-              "323768dbc2fb99b9-11"
+              "c6d2a2d6048d4f81-14",
+              "c6d2a2d6048d4f81-15"
             ]
           },
           {
             "ms": 2.0,
             "refs": [
-              "323768dbc2fb99b9-1",
-              "323768dbc2fb99b9-2"
+              "c6d2a2d6048d4f81-5",
+              "c6d2a2d6048d4f81-6"
             ]
           },
           {
             "ms": 1.0,
             "refs": [
-              "323768dbc2fb99b9-13",
-              "323768dbc2fb99b9-14"
+              "c6d2a2d6048d4f81-17",
+              "c6d2a2d6048d4f81-18"
             ]
           }
-        ]
+        ],
+        "display_count": 5,
+        "display_issues": [],
+        "annotation_issues": []
       },
       "refs": {
         "dropped_surface_frames": [
-          "323768dbc2fb99b9-6"
+          "c6d2a2d6048d4f81-10"
         ],
         "main_wakeup_median_ms": [
-          "323768dbc2fb99b9-10",
-          "323768dbc2fb99b9-11"
+          "c6d2a2d6048d4f81-14",
+          "c6d2a2d6048d4f81-15"
         ],
         "main_wakeup_max_ms": [
-          "323768dbc2fb99b9-7",
-          "323768dbc2fb99b9-8"
+          "c6d2a2d6048d4f81-11",
+          "c6d2a2d6048d4f81-12"
+        ],
+        "dropped_display_frames": [
+          "c6d2a2d6048d4f81-21"
+        ],
+        "main_lock_wait_max_ms": [
+          "c6d2a2d6048d4f81-0",
+          "c6d2a2d6048d4f81-1"
+        ],
+        "main_io_wait_max_ms": [
+          "c6d2a2d6048d4f81-2",
+          "c6d2a2d6048d4f81-3"
         ]
       },
       "dropped_surface_frames": 1,
       "main_wakeup_median_ms": 3.0,
       "main_wakeup_max_ms": 12.0,
-      "trace_id": "323768dbc2fb99b9",
+      "dropped_display_frames": 1,
+      "main_lock_wait_max_ms": 7.0,
+      "main_io_wait_max_ms": 4.0,
+      "trace_id": "c6d2a2d6048d4f81",
       "pid": 41
     }
   ],
